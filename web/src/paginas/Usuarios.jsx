@@ -9,7 +9,7 @@ const VACIO = { nombre: '', email: '', password: '', rol: 'USUARIO', activo: tru
 
 export default function Usuarios() {
   const { sesion } = useSesion()
-  const { datos: usuarios, error, recargar } = useDatos('/api/usuarios')
+  const { datos: usuarios, error, recargar } = useDatos('/api/v1/usuarios')
   const [editando, setEditando] = useState(null) // null | 'nuevo' | usuario
   const [borrando, setBorrando] = useState(null)
   const [errorAccion, setErrorAccion] = useState('')
@@ -17,7 +17,7 @@ export default function Usuarios() {
   async function eliminar(u) {
     setErrorAccion('')
     try {
-      await api(`/api/usuarios/${u.id}`, { metodo: 'DELETE' })
+      await api(`/api/v1/usuarios/${u.id}`, { metodo: 'DELETE' })
       setBorrando(null)
       recargar()
     } catch (e) {
@@ -90,7 +90,7 @@ function FormUsuario({ usuario, onCancelar, onGuardado }) {
     setError('')
     try {
       const cuerpo = { nombre: f.nombre, email: f.email, rol: f.rol, activo: f.activo, password: f.password || null }
-      await api(usuario ? `/api/usuarios/${usuario.id}` : '/api/usuarios', { metodo: usuario ? 'PUT' : 'POST', cuerpo })
+      await api(usuario ? `/api/v1/usuarios/${usuario.id}` : '/api/v1/usuarios', { metodo: usuario ? 'PUT' : 'POST', cuerpo })
       onGuardado()
     } catch (err) {
       setError(err.message)

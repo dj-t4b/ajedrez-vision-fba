@@ -54,10 +54,10 @@ public class SecurityConfig {
             .cors(c -> {})
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 // Los celulares no tienen cuenta: se autentican con su token de dispositivo en el controlador
-                .requestMatchers("/api/dispositivo/**").permitAll()
-                .requestMatchers("/api/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/api/v1/dispositivo/**").permitAll()
+                .requestMatchers("/api/v1/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertidorRoles())))
@@ -99,7 +99,7 @@ public class SecurityConfig {
         c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         c.setExposedHeaders(List.of("Content-Disposition"));
         UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();
-        src.registerCorsConfiguration("/api/**", c);
+        src.registerCorsConfiguration("/api/v1/**", c);
         return src;
     }
 }

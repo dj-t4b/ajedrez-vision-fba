@@ -5,8 +5,8 @@ import Tablero from '../componentes/Tablero.jsx'
 import { ROLES } from '../Estructura.jsx'
 
 export default function Panel() {
-  const { datos: r, error } = useDatos('/api/dashboard', 5000)
-  const { datos: vivas } = useDatos('/api/partidas?estado=EN_CURSO', 5000)
+  const { datos: r, error } = useDatos('/api/v1/dashboard', 5000)
+  const { datos: vivas } = useDatos('/api/v1/partidas?estado=EN_CURSO', 5000)
 
   const totalJugadas = r ? r.jugadasVision + r.jugadasManuales : 0
   const pctVision = totalJugadas ? Math.round((r.jugadasVision / totalJugadas) * 100) : 0

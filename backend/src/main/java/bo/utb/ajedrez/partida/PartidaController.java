@@ -16,7 +16,7 @@ import java.util.List;
 
 /** Partidas vistas desde la web; los permisos dependen del rol de cada persona en el torneo. */
 @RestController
-@RequestMapping("/api/partidas")
+@RequestMapping("/api/v1/partidas")
 @Tag(name = "Partidas", description = "Partidas y jugadas (las jugadas llegan desde los celulares de cada mesa)")
 public class PartidaController {
 
