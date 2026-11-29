@@ -27,21 +27,21 @@ class Api(contexto: Context) {
 
     /** Canjea el PIN por un token de este celular. */
     fun vincular(pin: String): JSONObject {
-        val r = JSONObject(pedir("POST", "/api/dispositivo/vincular", JSONObject().put("pin", pin.trim())))
+        val r = JSONObject(pedir("POST", "/api/v1/dispositivo/vincular", JSONObject().put("pin", pin.trim())))
         token = r.getString("token")
         return r
     }
 
     /** Código, mesa y la partida en curso de la mesa (o null). */
-    fun estado() = JSONObject(pedir("GET", "/api/dispositivo/estado"))
+    fun estado() = JSONObject(pedir("GET", "/api/v1/dispositivo/estado"))
 
     fun registrarJugada(uci: String, confianza: Double) =
-        JSONObject(pedir("POST", "/api/dispositivo/jugadas", JSONObject().put("uci", uci).put("confianza", confianza)))
+        JSONObject(pedir("POST", "/api/v1/dispositivo/jugadas", JSONObject().put("uci", uci).put("confianza", confianza)))
 
-    fun deshacer() = JSONObject(pedir("DELETE", "/api/dispositivo/jugadas/ultima"))
+    fun deshacer() = JSONObject(pedir("DELETE", "/api/v1/dispositivo/jugadas/ultima"))
 
     fun terminar(resultado: String) =
-        JSONObject(pedir("POST", "/api/dispositivo/resultado", JSONObject().put("resultado", resultado)))
+        JSONObject(pedir("POST", "/api/v1/dispositivo/resultado", JSONObject().put("resultado", resultado)))
 
     private fun pedir(metodo: String, ruta: String, cuerpo: JSONObject? = null): String {
         val con = try {
@@ -63,7 +63,7 @@ class Api(contexto: Context) {
             val texto = (if (codigo < 400) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             if (codigo >= 400) {
                 val detalle = runCatching { JSONObject(texto).optString("detail") }.getOrNull()
-                val desvinculado = codigo == 401 && ruta != "/api/dispositivo/vincular"
+                val desvinculado = codigo == 401 && ruta != "/api/v1/dispositivo/vincular"
                 if (desvinculado) token = null
                 throw ErrorApi(if (detalle.isNullOrBlank()) "Error $codigo del servidor" else detalle, desvinculado)
             }

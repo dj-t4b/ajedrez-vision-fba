@@ -32,7 +32,7 @@ public class DashboardController {
         this.torneos = torneos;
     }
 
-    @GetMapping("/api/dashboard")
+    @GetMapping("/api/v1/dashboard")
     public Resumen resumen() {
         return new Resumen(
                 torneos.count(),
