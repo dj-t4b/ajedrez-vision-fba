@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/api/v1/usuarios")
 @PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Usuarios", description = "CRUD de usuarios (solo ADMIN)")
 public class UsuarioController {

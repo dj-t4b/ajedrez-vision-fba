@@ -20,7 +20,7 @@ import java.util.List;
 
 /** Registro de auditoría: solo el administrador lo consulta y lo exporta. */
 @RestController
-@RequestMapping("/api/auditoria")
+@RequestMapping("/api/v1/auditoria")
 @PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Auditoría", description = "Todo lo que hace cada usuario y cada celular (solo administrador)")
 public class AuditoriaController {

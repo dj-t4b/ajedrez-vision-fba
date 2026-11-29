@@ -12,7 +12,7 @@ const dudosa = (j) => j.origen === 'VISION' && j.confianza != null && j.confianz
 
 export default function Partida() {
   const { id } = useParams()
-  const { datos, setDatos, error: errorCarga } = useDatos(`/api/partidas/${id}`, 3000)
+  const { datos, setDatos, error: errorCarga } = useDatos(`/api/v1/partidas/${id}`, 3000)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
@@ -47,7 +47,7 @@ export default function Partida() {
   async function eliminar() {
     setOcupado(true)
     try {
-      await api(`/api/partidas/${id}`, { metodo: 'DELETE' })
+      await api(`/api/v1/partidas/${id}`, { metodo: 'DELETE' })
       navegar(`/torneos/${p.torneoId}`)
     } catch (e) {
       setError(e.message)
@@ -57,8 +57,8 @@ export default function Partida() {
   }
 
   const alSoltar = (uci) => aCorregir
-    ? accion(`/api/partidas/${id}/jugadas/${corrigiendo}/corregir`, 'POST', { uci })
-    : accion(`/api/partidas/${id}/jugadas`, 'POST', { uci, origen: 'MANUAL' })
+    ? accion(`/api/v1/partidas/${id}/jugadas/${corrigiendo}/corregir`, 'POST', { uci })
+    : accion(`/api/v1/partidas/${id}/jugadas`, 'POST', { uci, origen: 'MANUAL' })
 
   async function copiar() {
     await navigator.clipboard.writeText(pgn)
@@ -126,17 +126,17 @@ export default function Partida() {
 
           <div className="barra-acciones">
             {arbitra && (
-              <button onClick={() => accion(`/api/partidas/${id}/jugadas/ultima`, 'DELETE')} disabled={ocupado || jugadas.length === 0}>
+              <button onClick={() => accion(`/api/v1/partidas/${id}/jugadas/ultima`, 'DELETE')} disabled={ocupado || jugadas.length === 0}>
                 <Undo2 size={16} aria-hidden /> Deshacer última
               </button>
             )}
-            <button onClick={() => descargar(`/api/reportes/partidas/${id}.pdf`, `planilla-${id}.pdf`).catch((e) => setError(e.message))}>
+            <button onClick={() => descargar(`/api/v1/reportes/partidas/${id}.pdf`, `planilla-${id}.pdf`).catch((e) => setError(e.message))}>
               <FileText size={16} aria-hidden /> Planilla PDF
             </button>
             {arbitra && enCurso && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="secundario">Finalizar con</span>
-                <select value="" disabled={ocupado} onChange={(e) => e.target.value && accion(`/api/partidas/${id}/resultado`, 'PATCH', { resultado: e.target.value })}>
+                <select value="" disabled={ocupado} onChange={(e) => e.target.value && accion(`/api/v1/partidas/${id}/resultado`, 'PATCH', { resultado: e.target.value })}>
                   <option value="">Resultado…</option>
                   <option value="1-0">1-0 (ganan blancas)</option>
                   <option value="0-1">0-1 (ganan negras)</option>
@@ -145,7 +145,7 @@ export default function Partida() {
               </label>
             )}
             {permisos?.gestionar && !enCurso && (
-              <button onClick={() => accion(`/api/partidas/${id}/reabrir`, 'POST')} disabled={ocupado}>
+              <button onClick={() => accion(`/api/v1/partidas/${id}/reabrir`, 'POST')} disabled={ocupado}>
                 <RotateCcw size={16} aria-hidden /> Reabrir
               </button>
             )}

@@ -36,31 +36,31 @@ public class FiltroAuditoria extends OncePerRequestFilter {
 
     /** Nombre legible de cada acción, por método y ruta (la ruta como está declarada en el controlador). */
     private static final Map<String, String> ACCIONES = Map.ofEntries(
-            Map.entry("POST /api/auth/login", "Inicio de sesión"),
-            Map.entry("POST /api/usuarios", "Creó usuario"),
-            Map.entry("PUT /api/usuarios/{id}", "Editó usuario"),
-            Map.entry("DELETE /api/usuarios/{id}", "Eliminó usuario"),
-            Map.entry("POST /api/torneos", "Creó torneo"),
-            Map.entry("PUT /api/torneos/{id}", "Editó torneo"),
-            Map.entry("DELETE /api/torneos/{id}", "Eliminó torneo"),
-            Map.entry("POST /api/torneos/{id}/vinculacion", "Abrió la vinculación de celulares"),
-            Map.entry("DELETE /api/torneos/{id}/vinculacion", "Cerró la vinculación de celulares"),
-            Map.entry("POST /api/torneos/{id}/asignaciones", "Asignó un rol en el torneo"),
-            Map.entry("PUT /api/asignaciones/{id}/mesas", "Cambió las mesas de un árbitro"),
-            Map.entry("DELETE /api/asignaciones/{id}", "Quitó un rol en el torneo"),
-            Map.entry("POST /api/partidas", "Creó partida"),
-            Map.entry("POST /api/partidas/{id}/jugadas", "Cargó una jugada a mano"),
-            Map.entry("POST /api/partidas/{id}/jugadas/{numero}/corregir", "Corrigió una jugada"),
-            Map.entry("DELETE /api/partidas/{id}/jugadas/ultima", "Deshizo la última jugada"),
-            Map.entry("PATCH /api/partidas/{id}/resultado", "Finalizó la partida"),
-            Map.entry("POST /api/partidas/{id}/reabrir", "Reabrió la partida"),
-            Map.entry("DELETE /api/partidas/{id}", "Eliminó partida"),
-            Map.entry("PUT /api/dispositivos/{id}/mesa", "Cambió la mesa de un celular"),
-            Map.entry("DELETE /api/dispositivos/{id}", "Desvinculó un celular"),
-            Map.entry("POST /api/dispositivo/vincular", "Celular vinculado"),
-            Map.entry("POST /api/dispositivo/jugadas", "Jugada leída por la cámara"),
-            Map.entry("DELETE /api/dispositivo/jugadas/ultima", "Deshizo la última jugada (celular)"),
-            Map.entry("POST /api/dispositivo/resultado", "Terminó la partida (celular)"));
+            Map.entry("POST /api/v1/auth/login", "Inicio de sesión"),
+            Map.entry("POST /api/v1/usuarios", "Creó usuario"),
+            Map.entry("PUT /api/v1/usuarios/{id}", "Editó usuario"),
+            Map.entry("DELETE /api/v1/usuarios/{id}", "Eliminó usuario"),
+            Map.entry("POST /api/v1/torneos", "Creó torneo"),
+            Map.entry("PUT /api/v1/torneos/{id}", "Editó torneo"),
+            Map.entry("DELETE /api/v1/torneos/{id}", "Eliminó torneo"),
+            Map.entry("POST /api/v1/torneos/{id}/vinculacion", "Abrió la vinculación de celulares"),
+            Map.entry("DELETE /api/v1/torneos/{id}/vinculacion", "Cerró la vinculación de celulares"),
+            Map.entry("POST /api/v1/torneos/{id}/asignaciones", "Asignó un rol en el torneo"),
+            Map.entry("PUT /api/v1/asignaciones/{id}/mesas", "Cambió las mesas de un árbitro"),
+            Map.entry("DELETE /api/v1/asignaciones/{id}", "Quitó un rol en el torneo"),
+            Map.entry("POST /api/v1/partidas", "Creó partida"),
+            Map.entry("POST /api/v1/partidas/{id}/jugadas", "Cargó una jugada a mano"),
+            Map.entry("POST /api/v1/partidas/{id}/jugadas/{numero}/corregir", "Corrigió una jugada"),
+            Map.entry("DELETE /api/v1/partidas/{id}/jugadas/ultima", "Deshizo la última jugada"),
+            Map.entry("PATCH /api/v1/partidas/{id}/resultado", "Finalizó la partida"),
+            Map.entry("POST /api/v1/partidas/{id}/reabrir", "Reabrió la partida"),
+            Map.entry("DELETE /api/v1/partidas/{id}", "Eliminó partida"),
+            Map.entry("PUT /api/v1/dispositivos/{id}/mesa", "Cambió la mesa de un celular"),
+            Map.entry("DELETE /api/v1/dispositivos/{id}", "Desvinculó un celular"),
+            Map.entry("POST /api/v1/dispositivo/vincular", "Celular vinculado"),
+            Map.entry("POST /api/v1/dispositivo/jugadas", "Jugada leída por la cámara"),
+            Map.entry("DELETE /api/v1/dispositivo/jugadas/ultima", "Deshizo la última jugada (celular)"),
+            Map.entry("POST /api/v1/dispositivo/resultado", "Terminó la partida (celular)"));
 
     private final AuditoriaRepository repo;
     private final DispositivoRepository dispositivos;
@@ -77,8 +77,8 @@ public class FiltroAuditoria extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest req) {
         String ruta = ruta(req);
-        if (!ruta.startsWith("/api/")) return true;
-        return "GET".equals(req.getMethod()) ? !ruta.startsWith("/api/reportes/") : "OPTIONS".equals(req.getMethod());
+        if (!ruta.startsWith("/api/v1/")) return true;
+        return "GET".equals(req.getMethod()) ? !ruta.startsWith("/api/v1/reportes/") : "OPTIONS".equals(req.getMethod());
     }
 
     @Override
@@ -100,9 +100,9 @@ public class FiltroAuditoria extends OncePerRequestFilter {
         String metodo = req.getMethod();
         String ruta = ruta(req);
         Object patron = req.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        String accion = ruta.startsWith("/api/reportes/") ? "Descargó un reporte"
+        String accion = ruta.startsWith("/api/v1/reportes/") ? "Descargó un reporte"
                 : ACCIONES.getOrDefault(metodo + " " + patron, metodo + " " + (patron != null ? patron : ruta));
-        if (ruta.equals("/api/auth/login") && estado >= 400) accion = "Inicio de sesión fallido";
+        if (ruta.equals("/api/v1/auth/login") && estado >= 400) accion = "Inicio de sesión fallido";
         else if (estado >= 400) accion += " (rechazado)";
 
         JsonNode cuerpo = leerCuerpo(req);
@@ -121,8 +121,8 @@ public class FiltroAuditoria extends OncePerRequestFilter {
             actor = cuerpo != null && cuerpo.hasNonNull("email") ? cuerpo.get("email").asText() : "Sin sesión";
             tipo = Auditoria.Tipo.ANONIMO;
         }
-        if (ruta.equals("/api/dispositivo/vincular") && estado < 400) actor = "Celular nuevo";
-        if (ruta.equals("/api/auth/login") && estado < 400) {
+        if (ruta.equals("/api/v1/dispositivo/vincular") && estado < 400) actor = "Celular nuevo";
+        if (ruta.equals("/api/v1/auth/login") && estado < 400) {
             String email = actor;
             tipo = usuarios.findByEmail(email.trim().toLowerCase())
                     .map(u -> u.getRol() == Rol.ADMIN ? Auditoria.Tipo.ADMIN : Auditoria.Tipo.USUARIO).orElse(tipo);

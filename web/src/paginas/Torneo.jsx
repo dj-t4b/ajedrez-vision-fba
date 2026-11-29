@@ -12,7 +12,7 @@ const PESTANAS = [['partidas', 'Partidas'], ['equipo', 'Equipo'], ['celulares', 
 /** Un torneo: sus partidas por mesa, su equipo (roles por torneo) y los celulares de las mesas. */
 export default function Torneo() {
   const { id } = useParams()
-  const { datos: torneo, error, recargar } = useDatos(`/api/torneos/${id}`, 5000)
+  const { datos: torneo, error, recargar } = useDatos(`/api/v1/torneos/${id}`, 5000)
   const [pestana, setPestana] = useState('partidas')
 
   if (error && !torneo) return <div className="error" role="alert">{error}</div>
@@ -53,7 +53,7 @@ const textoMesas = (mesas) => (mesas.length ? [...mesas].sort((a, b) => a - b).j
 const leerMesas = (texto) => [...new Set(texto.split(/[\s,;]+/).filter(Boolean).map(Number).filter((n) => n > 0))]
 
 function Equipo({ torneo }) {
-  const { datos: equipo, error, recargar } = useDatos(`/api/torneos/${torneo.id}/asignaciones`)
+  const { datos: equipo, error, recargar } = useDatos(`/api/v1/torneos/${torneo.id}/asignaciones`)
   const [errorAccion, setErrorAccion] = useState('')
   const asignables = rolesAsignables(torneo.miRol)
   const editaMesas = asignables.includes('ARBITRO')
@@ -87,13 +87,13 @@ function Equipo({ torneo }) {
                   {a.rol !== 'ARBITRO' ? <span className="secundario">{a.rol === 'ORGANIZADOR' ? '–' : 'Todas'}</span>
                     : editaMesas ? (
                       <input aria-label={`Mesas de ${a.nombre}`} defaultValue={a.mesas.join(', ')} placeholder="Todas" style={{ width: 140 }}
-                        onBlur={(e) => accion(api(`/api/asignaciones/${a.id}/mesas`, { metodo: 'PUT', cuerpo: { mesas: leerMesas(e.target.value) } }))} />
+                        onBlur={(e) => accion(api(`/api/v1/asignaciones/${a.id}/mesas`, { metodo: 'PUT', cuerpo: { mesas: leerMesas(e.target.value) } }))} />
                     ) : textoMesas(a.mesas)}
                 </td>
                 <td style={{ textAlign: 'right' }}>
                   {asignables.includes(a.rol) && (
                     <button className="fantasma peligro" aria-label={`Quitar a ${a.nombre}`}
-                      onClick={() => accion(api(`/api/asignaciones/${a.id}`, { metodo: 'DELETE' }))}><Trash2 size={16} aria-hidden /></button>
+                      onClick={() => accion(api(`/api/v1/asignaciones/${a.id}`, { metodo: 'DELETE' }))}><Trash2 size={16} aria-hidden /></button>
                   )}
                 </td>
               </tr>
@@ -107,7 +107,7 @@ function Equipo({ torneo }) {
 }
 
 function NuevaAsignacion({ torneo, roles, onHecho }) {
-  const { datos: personas } = useDatos('/api/usuarios/directorio')
+  const { datos: personas } = useDatos('/api/v1/usuarios/directorio')
   const [f, setF] = useState({ usuarioId: '', rol: roles[roles.length - 1], mesas: '' })
   const [error, setError] = useState('')
 
@@ -115,7 +115,7 @@ function NuevaAsignacion({ torneo, roles, onHecho }) {
     e.preventDefault()
     setError('')
     try {
-      await api(`/api/torneos/${torneo.id}/asignaciones`, {
+      await api(`/api/v1/torneos/${torneo.id}/asignaciones`, {
         metodo: 'POST',
         cuerpo: { usuarioId: Number(f.usuarioId), rol: f.rol, mesas: f.rol === 'ARBITRO' ? leerMesas(f.mesas) : [] },
       })
@@ -160,7 +160,7 @@ const haceCuanto = (iso) => {
 
 /** Celulares de las mesas: el árbitro principal abre la vinculación (un QR para todo el torneo) y reasigna mesas. */
 function Celulares({ torneo, onCambio }) {
-  const { datos: celulares, error, recargar } = useDatos(`/api/torneos/${torneo.id}/dispositivos`, 3000)
+  const { datos: celulares, error, recargar } = useDatos(`/api/v1/torneos/${torneo.id}/dispositivos`, 3000)
   const [vinculacion, setVinculacion] = useState(null)
   const [errorAccion, setErrorAccion] = useState('')
   const gestiona = torneo.miRol === 'ADMIN' || torneo.miRol === 'ARBITRO_PRINCIPAL'
@@ -183,7 +183,7 @@ function Celulares({ torneo, onCambio }) {
       {gestiona && (
         vinculacion
           ? <PanelVinculacion vinculacion={vinculacion}
-              onCerrar={() => accion(api(`/api/torneos/${torneo.id}/vinculacion`, { metodo: 'DELETE' }), () => setVinculacion(null))} />
+              onCerrar={() => accion(api(`/api/v1/torneos/${torneo.id}/vinculacion`, { metodo: 'DELETE' }), () => setVinculacion(null))} />
           : (
             <div className="formulario" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
               <div>
@@ -191,7 +191,7 @@ function Celulares({ torneo, onCambio }) {
                 <p className="ayuda">Un solo QR para todo el torneo. Cada celular que lo escanee recibe un código (C-01, C-02…) y la siguiente mesa libre.</p>
                 {torneo.vinculacionHasta && <p className="ayuda">Hay una vinculación abierta; ábrala de nuevo para ver un PIN nuevo.</p>}
               </div>
-              <button className="primario" onClick={() => accion(api(`/api/torneos/${torneo.id}/vinculacion`, { metodo: 'POST' }), setVinculacion)}>
+              <button className="primario" onClick={() => accion(api(`/api/v1/torneos/${torneo.id}/vinculacion`, { metodo: 'POST' }), setVinculacion)}>
                 <Link2 size={18} aria-hidden /> Abrir vinculación
               </button>
             </div>
@@ -211,13 +211,13 @@ function Celulares({ torneo, onCambio }) {
                   {gestiona ? (
                     <input type="number" min={1} aria-label={`Mesa de ${c.codigo}`} defaultValue={c.mesa} key={c.mesa} style={{ width: 80 }}
                       onBlur={(e) => Number(e.target.value) !== c.mesa &&
-                        accion(api(`/api/dispositivos/${c.id}/mesa`, { metodo: 'PUT', cuerpo: { mesa: Number(e.target.value) } }))} />
+                        accion(api(`/api/v1/dispositivos/${c.id}/mesa`, { metodo: 'PUT', cuerpo: { mesa: Number(e.target.value) } }))} />
                   ) : c.mesa}
                 </td>
                 <td className="secundario">{haceCuanto(c.ultimoContacto)}</td>
                 <td style={{ textAlign: 'right' }}>
                   {desvincula && (
-                    <button className="fantasma peligro" onClick={() => accion(api(`/api/dispositivos/${c.id}`, { metodo: 'DELETE' }))}>
+                    <button className="fantasma peligro" onClick={() => accion(api(`/api/v1/dispositivos/${c.id}`, { metodo: 'DELETE' }))}>
                       <X size={16} aria-hidden /> Desvincular
                     </button>
                   )}

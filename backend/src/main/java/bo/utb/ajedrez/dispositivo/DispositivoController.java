@@ -60,7 +60,7 @@ public class DispositivoController {
 
     // ---- Desde el celular ----
 
-    @PostMapping("/api/dispositivo/vincular")
+    @PostMapping("/api/v1/dispositivo/vincular")
     @SecurityRequirements
     @Operation(summary = "Vincular un celular con el PIN (o el QR) del torneo")
     public VincularResponse vincular(@Valid @RequestBody VincularRequest req) {
@@ -69,7 +69,7 @@ public class DispositivoController {
         return new VincularResponse(v.token(), d.getCodigo(), d.getMesa(), d.getTorneo().getNombre());
     }
 
-    @GetMapping("/api/dispositivo/estado")
+    @GetMapping("/api/v1/dispositivo/estado")
     @SecurityRequirements
     @Operation(summary = "Mesa del celular y la partida en curso en ella")
     public EstadoResponse estado(@RequestHeader(value = "X-Dispositivo", required = false) String token) {
@@ -78,7 +78,7 @@ public class DispositivoController {
         return new EstadoResponse(d.getCodigo(), d.getMesa(), d.getTorneo().getNombre(), p);
     }
 
-    @PostMapping("/api/dispositivo/jugadas")
+    @PostMapping("/api/v1/dispositivo/jugadas")
     @SecurityRequirements
     @Operation(summary = "Registrar la jugada que dedujo la cámara")
     public PartidaDetalle jugada(@RequestHeader(value = "X-Dispositivo", required = false) String token,
@@ -87,13 +87,13 @@ public class DispositivoController {
         return partidas.registrarJugada(actual(d).getId(), new JugadaRequest(req.uci(), Jugada.Origen.VISION, req.confianza()), d.etiqueta());
     }
 
-    @DeleteMapping("/api/dispositivo/jugadas/ultima")
+    @DeleteMapping("/api/v1/dispositivo/jugadas/ultima")
     @SecurityRequirements
     public PartidaDetalle deshacer(@RequestHeader(value = "X-Dispositivo", required = false) String token) {
         return partidas.deshacerUltima(actual(service.autenticar(token)).getId());
     }
 
-    @PostMapping("/api/dispositivo/resultado")
+    @PostMapping("/api/v1/dispositivo/resultado")
     @SecurityRequirements
     @Operation(summary = "Terminar la partida de la mesa con un resultado")
     public PartidaDetalle terminar(@RequestHeader(value = "X-Dispositivo", required = false) String token,
@@ -108,19 +108,19 @@ public class DispositivoController {
 
     // ---- Desde la web ----
 
-    @GetMapping("/api/torneos/{id}/dispositivos")
+    @GetMapping("/api/v1/torneos/{id}/dispositivos")
     public List<DispositivoResponse> listar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         acceso.exigir(jwt, id, Permiso.VER);
         return service.delTorneo(id).stream().map(DispositivoResponse::de).toList();
     }
 
-    @PutMapping("/api/dispositivos/{id}/mesa")
+    @PutMapping("/api/v1/dispositivos/{id}/mesa")
     public DispositivoResponse cambiarMesa(@PathVariable Long id, @Valid @RequestBody MesaRequest req, @AuthenticationPrincipal Jwt jwt) {
         acceso.exigir(jwt, service.buscar(id).getTorneo().getId(), Permiso.GESTIONAR_PARTIDAS);
         return DispositivoResponse.de(service.cambiarMesa(id, req.mesa()));
     }
 
-    @DeleteMapping("/api/dispositivos/{id}")
+    @DeleteMapping("/api/v1/dispositivos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desvincular(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         Dispositivo d = service.buscar(id);
