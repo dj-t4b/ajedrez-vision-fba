@@ -40,22 +40,73 @@ object Geometria {
 
     /**
      * Ancho del marco a cada lado del tablero enderezado: busca los márgenes (a, b) con los que 9 líneas
-     * igualmente espaciadas entre a y largo-b caen sobre los bordes de las casillas.
+     * entre a y largo-b caen sobre los bordes de las casillas.
+     * Si el contorno exterior no calzó exacto, queda algo de perspectiva y las casillas se achican hacia un
+     * lado; con paso fijo el ajuste se iba a la franja de coordenadas del marco. Por eso las líneas siguen
+     * una proyección 1D; t mide cuánto se achican (1 = paso fijo, se prueba primero).
      * @param perfil fuerza de borde acumulada en cada posición (columna o fila) del tablero enderezado
      * @return margen inicial y final, en píxeles
      */
     fun ajustarLineas(perfil: DoubleArray, maxMargen: Int): Pair<Int, Int> {
         val n = perfil.size
-        // suavizado triangular: tolera líneas a 1-2 px pero mantiene el máximo en la línea exacta
-        val p = DoubleArray(n) { i -> (-2..2).sumOf { d -> if (i + d in 0 until n) perfil[i + d] * (3 - Math.abs(d)) else 0.0 } }
+        val p = suavizar(perfil)
+        val razones = (listOf(0) + (1..14).flatMap { listOf(it, -it) }).map { Math.pow(1.05, it.toDouble()) } // 0,5..2
         var mejor = Triple(0, 0, Double.NEGATIVE_INFINITY)
-        for (a in 0 until maxMargen) for (b in 0 until maxMargen) {
-            val paso = (n - 1 - a - b) / 8.0
-            val puntaje = (0..8).sumOf { k -> p[Math.round(a + k * paso).toInt()] }
+        for (t in razones) for (a in 0 until maxMargen) for (b in 0 until maxMargen) {
+            val largo = n - 1.0 - a - b
+            val puntaje = (0..8).sumOf { k -> p[Math.round(a + largo * k * t / (k * t + 8 - k)).toInt()] }
             if (puntaje > mejor.third) mejor = Triple(a, b, puntaje)
         }
         return mejor.first to mejor.second
     }
+
+    /** Suavizado triangular: tolera líneas a 1-2 px pero mantiene el máximo en la línea exacta. */
+    private fun suavizar(perfil: DoubleArray): DoubleArray {
+        val n = perfil.size
+        return DoubleArray(n) { i -> (-2..2).sumOf { d -> if (i + d in 0 until n) perfil[i + d] * (3 - Math.abs(d)) else 0.0 } }
+    }
+
+    /**
+     * Ubica las líneas [lineas] de un eje del tablero enderezado: cada una es el borde más fuerte a menos de
+     * 0,3 casilla de donde la puso la homografía actual.
+     * @param perfil fuerza de borde en cada posición del eje
+     * @param inicio posición (px) donde la homografía puso el borde del tablero
+     * @param casilla lado de la casilla enderezada (px)
+     * @return posición de cada línea en casillas (índice k = línea k), o null si los pasos no parecen de un tablero
+     */
+    fun lineasReales(perfil: DoubleArray, inicio: Int, casilla: Int, lineas: IntRange): DoubleArray? {
+        val p = suavizar(perfil)
+        val tol = (0.3 * casilla).toInt()
+        val pos = IntArray(9) { k ->
+            val e = inicio + k * casilla
+            (maxOf(e - tol, 0)..minOf(e + tol, p.size - 1)).maxBy { p[it] }
+        }
+        val pasos = (lineas.first until lineas.last).map { pos[it + 1] - pos[it] }
+        if (pasos.any { it !in (0.6 * casilla).toInt()..(1.4 * casilla).toInt() }) return null
+        return DoubleArray(9) { (pos[it] - inicio).toDouble() / casilla }
+    }
+
+    /** Columnas (líneas 1..7) y filas (líneas 2..6) que se ven siempre en la posición inicial: el centro vacío. */
+    val COLUMNAS_CENTRO = 1..7
+    val FILAS_CENTRO = 2..6
+
+    /**
+     * Cruces medidos de las líneas del centro vacío del tablero enderezado (en casillas), junto con donde
+     * deberían estar. Cada línea se midió en dos franjas, así que puede venir inclinada:
+     * columna k pasa por x = c3[k] en y = 3 y por c5[k] en y = 5; fila k pasa por y = f2[k] en x = 2 y f6[k] en x = 6.
+     * @return pares (medido, ideal) para ajustar una homografía
+     */
+    fun crucesCentro(c3: DoubleArray, c5: DoubleArray, f2: DoubleArray, f6: DoubleArray): List<Pair<P, P>> =
+        COLUMNAS_CENTRO.flatMap { c ->
+            FILAS_CENTRO.map { f ->
+                var x = c.toDouble(); var y = f.toDouble()
+                repeat(4) { // las inclinaciones son chicas: converge en pocos pasos
+                    x = c3[c] + (c5[c] - c3[c]) * (y - 3) / 2
+                    y = f2[f] + (f6[f] - f2[f]) * (x - 2) / 4
+                }
+                P(x, y) to P(c.toDouble(), f.toDouble())
+            }
+        }
 
     /** Ordena 4 puntos como arriba-izq, arriba-der, abajo-der, abajo-izq. */
     fun ordenar(ps: List<P>): List<P> = listOf(

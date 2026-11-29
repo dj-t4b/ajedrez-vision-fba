@@ -68,6 +68,43 @@ class GeometriaTest {
         assertEquals(40 to 25, Geometria.ajustarLineas(perfil, 96))
     }
 
+    @Test fun ajustarLineasConPerspectivaYFranjaDeLetras() {
+        // Bordes medidos en el tablero grande (franja clara con letras en el marco): las casillas se
+        // achican de 100 a 49 px por la perspectiva que dejó el contorno exterior
+        val perfil = DoubleArray(640) { 1.0 }
+        for (e in intArrayOf(51, 151, 239, 319, 390, 455, 513, 567, 616)) perfil[e] = 50.0
+        perfil[2] = 80.0; perfil[39] = 30.0; perfil[637] = 80.0 // borde exterior y línea de la franja
+        val (a, b) = Geometria.ajustarLineas(perfil, 96)
+        assertTrue("márgenes $a, $b", Math.abs(a - 51) <= 2 && Math.abs(639 - b - 616) <= 2)
+    }
+
+    @Test fun lineasRealesSoloExigenLasDelCentro() {
+        // Las líneas 2..6 están corridas unos px; la 0 y la 8 caen donde sea (franja del marco, piezas)
+        val perfil = DoubleArray(540) { 1.0 }
+        val bordes = intArrayOf(12, 86, 160, 218, 275, 331, 388, 450, 538)
+        for (e in bordes) perfil[e] = 50.0
+        val res = Geometria.lineasReales(perfil, 30, 60, Geometria.FILAS_CENTRO)!!
+        for (k in Geometria.FILAS_CENTRO) assertEquals((bordes[k] - 30) / 60.0, res[k], 1e-9)
+    }
+
+    @Test fun lineasRealesSinCuadriculaDevuelveNull() {
+        val perfil = DoubleArray(540) { if (it in 100..110) 50.0 else 1.0 } // un solo borde: pasos imposibles
+        assertEquals(null, Geometria.lineasReales(perfil, 30, 60, 1..7))
+    }
+
+    @Test fun crucesCentroConLineaInclinada() {
+        // La columna 7 pasa por x=7,05 en y=3 y por 6,97 en y=5; las filas son parejas
+        val pareja = DoubleArray(9) { it.toDouble() }
+        val c3 = pareja.copyOf().also { it[7] = 7.05 }
+        val c5 = pareja.copyOf().also { it[7] = 6.97 }
+        val cruces = Geometria.crucesCentro(c3, c5, pareja, pareja)
+        assertEquals(35, cruces.size)
+        val (medido, ideal) = cruces.first { it.second == Geometria.P(7.0, 6.0) }
+        assertEquals(7.05 + (6.97 - 7.05) * (6 - 3) / 2.0, medido.x, 1e-9)
+        assertEquals(6.0, medido.y, 1e-9)
+        assertEquals(Geometria.P(4.0, 4.0), cruces.first { it.second == Geometria.P(4.0, 4.0) }.first)
+    }
+
     @Test fun ordenarEsquinas() {
         val desordenadas = listOf(trapecio[2], trapecio[0], trapecio[3], trapecio[1])
         assertEquals(trapecio, Geometria.ordenar(desordenadas))
