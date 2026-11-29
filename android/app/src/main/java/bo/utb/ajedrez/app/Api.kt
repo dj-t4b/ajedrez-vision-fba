@@ -7,19 +7,28 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-class ErrorApi(mensaje: String, val desvinculado: Boolean = false) : Exception(mensaje)
+/** @param sinConexion no respondió ninguna dirección (ni internet ni la red local) */
+class ErrorApi(mensaje: String, val desvinculado: Boolean = false, val sinConexion: Boolean = false) : Exception(mensaje)
 
 /**
  * Cliente del celular de una mesa. No hay cuenta de usuario: el celular se vincula a un torneo con el
  * QR o el PIN que muestra la web y desde ahí usa su propio token. Llamar fuera del hilo principal.
+ *
+ * Usa primero la dirección de internet (túnel) y, si no responde, la de la red local como respaldo.
  */
 class Api(contexto: Context) {
 
     private val prefs = contexto.getSharedPreferences("dispositivo", Context.MODE_PRIVATE)
 
+    /** Dirección en la red local (respaldo). */
     var servidor: String
         get() = prefs.getString("servidor", "http://localhost:8080/ajedrez")!!
         set(v) = prefs.edit().putString("servidor", v.trim().trimEnd('/')).apply()
+
+    /** Dirección por internet (principal), si el QR la trae. */
+    var internet: String?
+        get() = prefs.getString("internet", null)
+        set(v) = prefs.edit().putString("internet", v?.trim()?.trimEnd('/')?.ifBlank { null }).apply()
 
     var token: String?
         get() = prefs.getString("token", null)
@@ -43,15 +52,28 @@ class Api(contexto: Context) {
     fun terminar(resultado: String) =
         JSONObject(pedir("POST", "/api/v1/dispositivo/resultado", JSONObject().put("resultado", resultado)))
 
+    /** Prueba internet y después la red local; un error del servidor (4xx/5xx) no se reintenta en la otra. */
     private fun pedir(metodo: String, ruta: String, cuerpo: JSONObject? = null): String {
+        val direcciones = listOfNotNull(internet, servidor).distinct()
+        for (base in direcciones) {
+            try {
+                return pedirEn(base, metodo, ruta, cuerpo)
+            } catch (e: IOException) {
+                continue // sin respuesta en esta dirección: probar la siguiente
+            }
+        }
+        throw ErrorApi("Sin conexión con el servidor (${direcciones.joinToString(" ni ")}).", sinConexion = true)
+    }
+
+    private fun pedirEn(base: String, metodo: String, ruta: String, cuerpo: JSONObject?): String {
         val con = try {
-            URL(servidor + ruta).openConnection() as HttpURLConnection
+            URL(base + ruta).openConnection() as HttpURLConnection
         } catch (e: Exception) {
-            throw ErrorApi("Dirección del servidor inválida: $servidor")
+            throw ErrorApi("Dirección del servidor inválida: $base")
         }
         try {
             con.requestMethod = metodo
-            con.connectTimeout = 5000
+            con.connectTimeout = 4000
             con.readTimeout = 10000
             token?.let { con.setRequestProperty("X-Dispositivo", it) }
             if (cuerpo != null) {
@@ -68,21 +90,22 @@ class Api(contexto: Context) {
                 throw ErrorApi(if (detalle.isNullOrBlank()) "Error $codigo del servidor" else detalle, desvinculado)
             }
             return texto
-        } catch (e: IOException) {
-            throw ErrorApi("No hay conexión con $servidor. ¿El celular está en la misma red que el servidor?")
         } finally {
             con.disconnect()
         }
     }
 
+    /** Lo que trae el QR de la web. */
+    data class Qr(val internet: String?, val local: String, val pin: String)
+
     companion object {
-        /** El QR de la web: ajedrezfba://vincular?s=<servidor>&p=<pin>. Devuelve (servidor, pin) o null. */
-        fun leerQr(texto: String): Pair<String, String>? {
+        /** ajedrezfba://vincular?i=<internet>&s=<red local>&p=<pin> (i es opcional). */
+        fun leerQr(texto: String): Qr? {
             if (!texto.startsWith("ajedrezfba://vincular")) return null
             val uri = Uri.parse(texto)
             val s = uri.getQueryParameter("s") ?: return null
             val p = uri.getQueryParameter("p") ?: return null
-            return s to p
+            return Qr(uri.getQueryParameter("i"), s, p)
         }
     }
 }

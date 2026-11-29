@@ -59,6 +59,7 @@ class CamaraActivity : ComponentActivity() {
     private lateinit var iniciar: Button
     private var arrastrando: Int? = null        // esquina que se está corrigiendo con el dedo
     private var desfase = P(0.0, 0.0)           // del dedo a la esquina: el dedo no la tapa
+    private lateinit var cola: ColaJugadas      // jugadas leídas sin conexión, en orden
 
     private val pedirCamara = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) iniciarCamara() else estado.text = "Sin permiso de cámara no se pueden leer jugadas."
@@ -69,6 +70,7 @@ class CamaraActivity : ComponentActivity() {
         super.onCreate(guardado)
         setContentView(R.layout.camara)
         api = Api(this)
+        cola = ColaJugadas(this)
         vista = findViewById(R.id.vista)
         marcas = findViewById(R.id.marcas)
         identidad = findViewById(R.id.identidad)
@@ -138,14 +140,34 @@ class CamaraActivity : ComponentActivity() {
     private fun seguirEstado() = lifecycleScope.launch {
         while (isActive) {
             try {
+                if (!ocupado) vaciarCola()
                 val e = withContext(Dispatchers.IO) { api.estado() }
                 identidad.text = "${e.getString("codigo")} · Mesa ${e.getInt("mesa")}"
-                if (!ocupado) aplicarEstado(e.optJSONObject("partida"), e.getInt("mesa"))
+                // con jugadas pendientes el servidor va atrasado: no se toma su posición como corrección
+                if (!ocupado && cola.vacia) aplicarEstado(e.optJSONObject("partida"), e.getInt("mesa"))
             } catch (ex: ErrorApi) {
                 if (ex.desvinculado) return@launch volverAVincular()
-                estado.text = ex.message
+                estado.text = if (cola.vacia) ex.message else "Sin conexión: ${cola.tamano} jugada(s) guardada(s) en el celular, se enviarán solas."
             }
             delay(2500)
+        }
+    }
+
+    /** Envía en orden las jugadas leídas sin conexión. Si el servidor rechaza una, se descartan y manda la web. */
+    private suspend fun vaciarCola() {
+        while (!cola.vacia) {
+            val j = cola.primera()
+            try {
+                val d = withContext(Dispatchers.IO) { api.registrarJugada(j.uci, j.confianza) }
+                cola.quitarPrimera()
+                if (cola.vacia) mostrar(d)
+            } catch (e: ErrorApi) {
+                if (e.sinConexion || e.desvinculado) throw e
+                Log.w("Ajedrez", "jugada pendiente rechazada: ${e.message}")
+                cola.limpiar()
+                estado.text = "El servidor rechazó ${j.san} (${e.message}). Corrija desde la web."
+                return
+            }
         }
     }
 
@@ -389,20 +411,33 @@ class CamaraActivity : ComponentActivity() {
     private fun enviar(jugada: Deduccion.Candidata, confianza: Double, actual: Mat) = lifecycleScope.launch {
         ocupado = true
         try {
+            if (!cola.vacia) throw ErrorApi("hay jugadas pendientes", sinConexion = true) // mantener el orden
             val d = withContext(Dispatchers.IO) { api.registrarJugada(jugada.uci, confianza) }
             fen = d.getJSONObject("partida").getString("fenActual")
-            guardarPosicion(actual)
             mostrar(d)
-            referenciaAnterior?.release()
-            referenciaAnterior = referencia
-            referencia = actual
-            avisar(jugada.san, dudosa = confianza < 0.5)
+            aceptar(jugada, confianza, actual)
         } catch (e: ErrorApi) {
-            estado.text = "No se registró ${jugada.san}: ${e.message}"
-            actual.release()
+            if (e.sinConexion && partidaId != null) {
+                // Sin internet ni red local: se guarda en el celular y se sigue leyendo desde la posición nueva
+                cola.agregar(ColaJugadas.Pendiente(partidaId!!, jugada.uci, confianza, jugada.san, fen))
+                fen = Deduccion.aplicar(fen, jugada.uci)
+                aceptar(jugada, confianza, actual)
+                estado.text = "Sin conexión: ${cola.tamano} jugada(s) guardada(s) en el celular, se enviarán solas."
+            } else {
+                estado.text = "No se registró ${jugada.san}: ${e.message}"
+                actual.release()
+            }
         } finally {
             ocupado = false
         }
+    }
+
+    private fun aceptar(jugada: Deduccion.Candidata, confianza: Double, actual: Mat) {
+        guardarPosicion(actual)
+        referenciaAnterior?.release()
+        referenciaAnterior = referencia
+        referencia = actual
+        avisar(jugada.san, dudosa = confianza < 0.5)
     }
 
     /** Muestra la jugada registrada grande en el centro, sin sonido: verde, o ámbar si quedó para revisar. */
@@ -419,6 +454,13 @@ class CamaraActivity : ComponentActivity() {
     private fun deshacer() = lifecycleScope.launch {
         ocupado = true
         try {
+            cola.quitarUltima()?.let { j ->
+                // la última jugada todavía no llegó al servidor: se borra solo en el celular
+                fen = j.fenAntes
+                referenciaAnterior?.let { referencia?.release(); referencia = it; referenciaAnterior = null }
+                estado.text = "Se quitó ${j.san} (no se había enviado)."
+                return@launch
+            }
             val d = withContext(Dispatchers.IO) { api.deshacer() }
             fen = d.getJSONObject("partida").getString("fenActual")
             mostrar(d)
