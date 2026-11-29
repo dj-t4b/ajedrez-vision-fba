@@ -55,6 +55,10 @@ class CamaraActivity : ComponentActivity() {
     private var calibrando = false
     private var buscando = false
     private var ocupado = false                 // diálogo abierto o jugada enviándose
+    private var leyendo = false                 // se leen jugadas solo después de tocar «Iniciar»
+    private lateinit var iniciar: Button
+    private var arrastrando: Int? = null        // esquina que se está corrigiendo con el dedo
+    private var desfase = P(0.0, 0.0)           // del dedo a la esquina: el dedo no la tapa
 
     private val pedirCamara = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) iniciarCamara() else estado.text = "Sin permiso de cámara no se pueden leer jugadas."
@@ -73,7 +77,11 @@ class CamaraActivity : ComponentActivity() {
 
         if (!OpenCVLoader.initLocal()) estado.text = "No se pudo cargar OpenCV."
 
+        iniciar = findViewById(R.id.iniciar)
+        iniciar.isEnabled = false
+        iniciar.setOnClickListener { iniciarLectura() }
         findViewById<Button>(R.id.calibrar).setOnClickListener {
+            pausarLectura()
             calibrando = true
             marcas.limpiar()
             soltarReferencias()
@@ -88,12 +96,18 @@ class CamaraActivity : ComponentActivity() {
         findViewById<Button>(R.id.terminar).setOnClickListener { terminar() }
 
         marcas.setOnTouchListener { _, e ->
+            if (!calibrando && marcas.esquinas.size == 4 && arrastrar(e)) return@setOnTouchListener true
             if (calibrando && e.action == MotionEvent.ACTION_UP) {
                 marcas.esquinas += P(e.x.toDouble(), e.y.toDouble())
                 marcas.invalidate()
                 if (marcas.esquinas.size == 4) {
                     calibrando = false
-                    marcas.ubicar(marcas.esquinas.toList())
+                    // El dedo no es preciso: se afinan las esquinas con las casillas del centro
+                    val tocadas = marcas.esquinas.toList()
+                    val afinadas = vista.bitmap?.let { foto ->
+                        runCatching { Vision.refinar(foto, tocadas) }.onFailure { Log.e("Ajedrez", "refinar", it) }.getOrNull()
+                    }
+                    marcas.ubicar(afinadas ?: tocadas)
                     tomarReferencia("Calibrado a mano.")
                 }
             }
@@ -153,7 +167,7 @@ class CamaraActivity : ComponentActivity() {
             // Un árbitro corrigió desde la web: la foto actual pasa a ser la posición de referencia
             Log.i("Ajedrez", "posición corregida desde la web")
             fen = p.getString("fenActual")
-            capturar()?.let { nueva -> soltarReferencias(); referencia = nueva }
+            capturar()?.let { nueva -> soltarReferencias(); referencia = nueva; guardarPosicion(nueva) }
         }
         mostrar(detalle)
     }
@@ -164,6 +178,7 @@ class CamaraActivity : ComponentActivity() {
     }
 
     private fun reiniciarDeteccion(mensaje: String) {
+        pausarLectura()
         calibrando = false
         marcas.limpiar()
         soltarReferencias()
@@ -195,21 +210,91 @@ class CamaraActivity : ComponentActivity() {
     }
 
     /** Guarda la imagen que analiza la app (para revisar la detección desde el PC con adb pull). */
+    /**
+     * Ajuste fino con el tablero ya ubicado: tocar cerca de una esquina y arrastrarla; la cuadrícula se
+     * redibuja en vivo y al soltar se toma la referencia de nuevo. Mientras tanto no se leen jugadas.
+     * @return true si el toque era para arrastrar una esquina
+     */
+    private fun arrastrar(e: MotionEvent): Boolean {
+        val dedo = P(e.x.toDouble(), e.y.toDouble())
+        when (e.action) {
+            MotionEvent.ACTION_DOWN -> {
+                val (i, d) = marcas.esquinas.mapIndexed { i, p -> i to Math.hypot(p.x - dedo.x, p.y - dedo.y) }.minBy { it.second }
+                if (d > RADIO_ARRASTRE) return false
+                arrastrando = i
+                desfase = P(marcas.esquinas[i].x - dedo.x, marcas.esquinas[i].y - dedo.y)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val i = arrastrando ?: return false
+                marcas.ubicar(marcas.esquinas.toMutableList().also { it[i] = P(dedo.x + desfase.x, dedo.y + desfase.y) })
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                arrastrando ?: return false
+                arrastrando = null
+                tomarReferencia("Esquina ajustada.")
+            }
+            else -> return arrastrando != null
+        }
+        return true
+    }
+
     private fun guardar(foto: Bitmap, nombre: String) = runCatching {
         File(getExternalFilesDir(null), nombre).outputStream().use { foto.compress(Bitmap.CompressFormat.JPEG, 90, it) }
     }
 
+    /**
+     * Dataset: guarda el tablero enderezado de cada posición como dataset/p<id>_<media jugada>.png y anota
+     * su FEN y el lado de la cámara en dataset/p<id>.txt. Rehacer una media jugada sobrescribe su imagen;
+     * en el .txt vale la última línea de cada archivo.
+     */
+    private fun guardarPosicion(tablero: Mat) = runCatching {
+        val id = partidaId ?: return@runCatching
+        val dir = File(getExternalFilesDir(null), "dataset").apply { mkdirs() }
+        val campos = fen.split(" ")
+        val ply = (campos[5].toInt() - 1) * 2 + if (campos[1] == "b") 1 else 0
+        val nombre = "p${id}_%03d.png".format(ply)
+        Imgcodecs.imwrite(File(dir, nombre).path, tablero)
+        File(dir, "p$id.txt").appendText("$nombre\t$fen\t${Geometria.ladoCercano(marcas.esquinas)}\n")
+    }.onFailure { Log.e("Ajedrez", "dataset", it) }
+
+    /** Ubicado el tablero: no se leen jugadas hasta que se toque «Iniciar». */
     private fun tomarReferencia(motivo: String) {
+        pausarLectura()
         bloquearEnfoque()
         // Espera a que el enfoque y la exposición se asienten antes de la foto de referencia.
         lifecycleScope.launch {
             delay(800)
             soltarReferencias()
             referencia = capturar()
+            referencia?.let { guardarPosicion(it) }
             buscando = false
+            iniciar.isEnabled = referencia != null
             estado.text = if (referencia == null) "No se pudo capturar la imagen; calibre de nuevo."
-            else "$motivo Las jugadas se registran solas."
+            else "$motivo Si hace falta, arrastre una esquina; después toque Iniciar."
         }
+    }
+
+    /**
+     * «Iniciar»: espera a que el celular quede quieto después del toque, toma la referencia y recién
+     * entonces empieza a leer jugadas (así calibrar o tocar la pantalla no registra jugadas falsas).
+     */
+    private fun iniciarLectura() {
+        if (referencia == null || marcas.esquinas.size != 4) { estado.text = "Primero ubique el tablero."; return }
+        iniciar.isEnabled = false
+        estado.text = "Iniciando… no toque el celular."
+        lifecycleScope.launch {
+            delay(1500)
+            soltarReferencias()
+            referencia = capturar()
+            if (referencia == null) { estado.text = "No se pudo capturar la imagen; calibre de nuevo."; return@launch }
+            leyendo = true
+            estado.text = "Leyendo jugadas."
+        }
+    }
+
+    private fun pausarLectura() {
+        leyendo = false
+        iniciar.isEnabled = false
     }
 
     /** Fija enfoque y exposición en el centro del tablero para que no cambien entre una foto y otra. */
@@ -240,7 +325,7 @@ class CamaraActivity : ComponentActivity() {
         var huboMovimiento = false
         while (isActive) {
             delay(350)
-            if (referencia == null || partidaId == null || calibrando || ocupado) {
+            if (!leyendo || referencia == null || partidaId == null || calibrando || ocupado || arrastrando != null) {
                 previo?.release(); previo = null; quietos = 0; huboMovimiento = false
                 continue
             }
@@ -266,8 +351,9 @@ class CamaraActivity : ComponentActivity() {
     }
 
     /**
-     * Deduce la jugada de [actual] contra la referencia y registra siempre la más probable con su
-     * confianza; las dudosas quedan marcadas en la web para que el árbitro las corrija. Se queda con [actual].
+     * Deduce la jugada de [actual] contra la referencia y registra la más probable con su confianza si
+     * llega a [CONFIANZA_MINIMA]; las dudosas quedan marcadas en la web para que el árbitro las corrija.
+     * Se queda con [actual].
      * @return false si parece que algo todavía tapa el tablero
      */
     private fun evaluar(actual: Mat): Boolean {
@@ -290,6 +376,12 @@ class CamaraActivity : ComponentActivity() {
             actual.release() // la mano pasó sin mover nada
             return true
         }
+        if (r.confianza < CONFIANZA_MINIMA) {
+            // Casi ruido (p. ej. el celular se movió al tocarlo): no se registra, el árbitro la carga si era real
+            estado.text = "Posible ${mejor.san} sin registrar (confianza %.2f). Si fue una jugada, cárguela desde la web.".format(r.confianza)
+            actual.release()
+            return true
+        }
         enviar(mejor, r.confianza, actual)
         return true
     }
@@ -299,6 +391,7 @@ class CamaraActivity : ComponentActivity() {
         try {
             val d = withContext(Dispatchers.IO) { api.registrarJugada(jugada.uci, confianza) }
             fen = d.getJSONObject("partida").getString("fenActual")
+            guardarPosicion(actual)
             mostrar(d)
             referenciaAnterior?.release()
             referenciaAnterior = referencia
@@ -387,6 +480,8 @@ class CamaraActivity : ComponentActivity() {
         const val MOVIMIENTO_CUADRO = 3.5      // diferencia media de gris entre cuadros que indica movimiento (mano)
         const val CUADROS_QUIETOS = 3          // ~1 s quieto (cuadros cada 350 ms) para evaluar
         const val MAX_CASILLAS_CAMBIADAS = 8   // más casillas distintas = algo sigue tapando el tablero
+        const val RADIO_ARRASTRE = 120.0       // px de la vista: qué tan cerca de una esquina hay que tocar para moverla
+        const val CONFIANZA_MINIMA = 0.2       // por debajo la jugada no se registra (casi ruido: p. ej. el celular se movió)
     }
 
     override fun onDestroy() {
