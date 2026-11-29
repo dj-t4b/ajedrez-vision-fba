@@ -140,6 +140,21 @@ classDiagram
         +eliminar(Long)
     }
     class TorneoController
+    class PublicoController {
+        +torneos()
+        +partidas(torneoId)
+        +partida(id)
+        +pgn(id)
+    }
+    class Pgn {
+        <<utility>>
+        +archivo(Partida) String
+    }
+    class WebController {
+        +spa() String
+    }
+    PublicoController --> PartidaRepository
+    PublicoController --> Pgn
     TorneoController --> TorneoService
     PartidaService --> TorneoService
 
@@ -187,8 +202,11 @@ classDiagram
     class Deduccion {
         <<object>>
         +deducir(String fen, DoubleArray cambios) Resultado
+        +aplicar(String fen, String uci) String
     }
     class Api {
+        -String internet
+        -String servidor
         +vincular(pin)
         +estado()
         +terminar(resultado)
@@ -196,6 +214,13 @@ classDiagram
         +deshacer()
     }
     class VincularActivity
+    class ColaJugadas {
+        +agregar(Pendiente)
+        +primera() Pendiente
+        +quitarPrimera()
+        +quitarUltima() Pendiente
+    }
+    CamaraActivity --> ColaJugadas
 
     class Marcas
 
@@ -207,7 +232,7 @@ classDiagram
     Vision --> Geometria
 ```
 
-`Vision` usa OpenCV; `Geometria` y `Deduccion` son lógica pura con tests unitarios (19 tests, dos con datos medidos en una prueba real).
+`Vision` usa OpenCV; `Geometria` y `Deduccion` son lógica pura con tests unitarios (24 tests, dos con datos medidos en una prueba real).
 
 ## Validación de jugadas en el servidor
 
