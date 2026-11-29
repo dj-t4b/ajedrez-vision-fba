@@ -71,9 +71,21 @@ public class DispositivoService {
                 .orElseThrow(() -> new NoEncontradoException("Celular " + id + " no existe"));
     }
 
-    public Dispositivo cambiarMesa(Long id, int mesa) {
+    @Transactional(readOnly = true)
+    public List<Dispositivo> todos() {
+        return repo.findByRevocadoFalseOrderByTorneoIdAscMesaAsc();
+    }
+
+    /** Cambia la mesa y, si se indica, el torneo (el celular recibe un código nuevo en ese torneo). */
+    public Dispositivo mover(Long id, Torneo destino, int mesa) {
         if (mesa < 1) throw new ReglaNegocioException("La mesa debe ser 1 o mayor");
         Dispositivo d = buscar(id);
+        if (destino != null && !destino.getId().equals(d.getTorneo().getId())) {
+            String codigo = String.format("C-%02d", repo.countByTorneoId(destino.getId()) + 1); // antes de mover: la consulta vacía la sesión
+            d.setTorneo(destino);
+            d.setCodigo(codigo);
+            log.info("Celular {} pasa al torneo {}", d.getCodigo(), destino.getId());
+        }
         boolean ocupada = delTorneo(d.getTorneo().getId()).stream().anyMatch(o -> o.getMesa() == mesa && !o.getId().equals(id));
         if (ocupada) throw new ReglaNegocioException("La mesa " + mesa + " ya tiene un celular");
         d.setMesa(mesa);

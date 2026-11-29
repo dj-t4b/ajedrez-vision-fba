@@ -33,10 +33,11 @@ public final class PartidaDtos {
 
     public record PartidaResumen(Long id, Long torneoId, String torneo, String categoria, Integer mesa, Integer ronda, String blancas, String negras,
                                  Partida.Estado estado, String resultado, String fenActual,
-                                 String registradaPor, LocalDateTime creadaEn) {
+                                 String registradaPor, LocalDateTime creadaEn, LocalDateTime iniciadaEn, String ritmo) {
         static PartidaResumen de(Partida p) {
             return new PartidaResumen(p.getId(), p.getTorneo().getId(), p.getTorneo().getNombre(), p.getTorneo().getCategoria(), p.getMesa(), p.getRonda(), p.getBlancas(), p.getNegras(),
-                    p.getEstado(), p.getResultado(), p.getFenActual(), p.getRegistradaPor().getNombre(), p.getCreadaEn());
+                    p.getEstado(), p.getResultado(), p.getFenActual(), p.getRegistradaPor().getNombre(), p.getCreadaEn(),
+                    p.getIniciadaEn(), p.getTorneo().getRitmo());
         }
     }
 
