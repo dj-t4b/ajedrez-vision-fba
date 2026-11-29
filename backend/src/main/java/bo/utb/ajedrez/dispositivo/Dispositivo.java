@@ -36,6 +36,10 @@ public class Dispositivo {
     @Column(nullable = false)
     private boolean revocado;
 
+    /** Lo último que informó el celular: BUSCANDO, DETECTADO o LEYENDO. */
+    @Column(length = 20)
+    private String deteccion;
+
     protected Dispositivo() {}
 
     public Dispositivo(Torneo torneo, String codigo, int mesa, String tokenHash) {
@@ -55,6 +59,10 @@ public class Dispositivo {
     public LocalDateTime getVinculadoEn() { return vinculadoEn; }
     public LocalDateTime getUltimoContacto() { return ultimoContacto; }
     public void setUltimoContacto(LocalDateTime t) { this.ultimoContacto = t; }
+    public void setTorneo(Torneo t) { this.torneo = t; }
+    public void setCodigo(String c) { this.codigo = c; }
+    public String getDeteccion() { return deteccion; }
+    public void setDeteccion(String d) { this.deteccion = d; }
     public boolean isRevocado() { return revocado; }
     public void setRevocado(boolean revocado) { this.revocado = revocado; }
 }

@@ -145,7 +145,8 @@ class FlujoApiTest {
         // Desvincular: el token del celular deja de servir
         long idCel1 = leer(llamar(get("/api/v1/torneos/" + torneo + "/dispositivos"), tAp, null)).get(0).get("id").asLong();
         llamar(delete("/api/v1/dispositivos/" + idCel1), tOrg, null).andExpect(status().isForbidden());
-        llamar(delete("/api/v1/dispositivos/" + idCel1), tArb1, null).andExpect(status().isNoContent());
+        llamar(delete("/api/v1/dispositivos/" + idCel1), tArb1, null).andExpect(status().isForbidden()); // el árbitro no desvincula
+        llamar(delete("/api/v1/dispositivos/" + idCel1), tAp, null).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/dispositivo/estado").header("X-Dispositivo", d1)).andExpect(status().isUnauthorized());
 
         // Torneos: solo el administrador elimina, y solo sin partidas
@@ -178,6 +179,48 @@ class FlujoApiTest {
         assert registro.contains("Corrigió una jugada (rechazado)");
         llamar(get("/api/v1/auditoria/csv"), admin, null).andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", startsWith("text/csv")));
+
+        // Adjunto principal: lo nombra el principal y tiene sus permisos, salvo nombrar a otro adjunto
+        long adj = usuario(admin, "Adjunto", "adj@fba.bo");
+        long arb3 = usuario(admin, "Árbitro tres", "arb3@fba.bo");
+        asignar(tArb1, torneo, adj, "ADJUNTO_PRINCIPAL").andExpect(status().isForbidden());
+        asignar(tAp, torneo, adj, "ADJUNTO_PRINCIPAL").andExpect(status().isCreated());
+        String tAdj = login("adj@fba.bo", "clave123");
+        asignar(tAdj, torneo, arb3, "ADJUNTO_PRINCIPAL").andExpect(status().isForbidden());
+        asignar(tAdj, torneo, arb3, "ARBITRO").andExpect(status().isCreated());
+
+        // Ritmo de juego e inicio remoto de la ronda
+        llamar(put("/api/v1/torneos/" + torneo), tOrg, "{\"nombre\":\"Abierto FBA 2026\",\"ritmo\":\"90 min\"}").andExpect(status().isBadRequest());
+        llamar(put("/api/v1/torneos/" + torneo), tOrg, "{\"nombre\":\"Abierto FBA 2026\",\"ritmo\":\"90+30\"}").andExpect(status().isOk());
+        long p3 = leer(llamar(post("/api/v1/partidas"), tAdj, "{\"torneoId\":" + torneo + ",\"mesa\":3,\"ronda\":2,\"blancas\":\"Sol\",\"negras\":\"Iván\"}")
+                .andExpect(status().isCreated())).at("/partida/id").asLong();
+        llamar(post("/api/v1/partidas/iniciar?torneoId=" + torneo + "&ronda=2"), tArb1, null).andExpect(status().isForbidden());
+        assert leer(llamar(post("/api/v1/partidas/iniciar?torneoId=" + torneo + "&ronda=2"), tAdj, null).andExpect(status().isOk()))
+                .get("iniciadas").asInt() == 1;
+        JsonNode d3 = leer(llamar(get("/api/v1/partidas/" + p3), tAdj, null));
+        assert !d3.at("/partida/iniciadaEn").isNull() && "90+30".equals(d3.at("/partida/ritmo").asText()) : d3;
+
+        // Corrección estilo DGT: las jugadas siguientes se mantienen mientras sigan siendo legales
+        for (String uci : new String[]{"e2e4", "d7d5", "g1f3"}) {
+            llamar(post("/api/v1/partidas/" + p3 + "/jugadas"), tAdj, "{\"uci\":\"" + uci + "\",\"origen\":\"MANUAL\"}").andExpect(status().isOk());
+        }
+        JsonNode dgt = leer(llamar(post("/api/v1/partidas/" + p3 + "/jugadas/1/corregir"), tAdj, "{\"uci\":\"c2c4\"}").andExpect(status().isOk()));
+        assert "1. c4 d5 2. Nf3 *".equals(dgt.at("/pgn").asText()) : dgt.at("/pgn").asText();
+        llamar(post("/api/v1/partidas/" + p3 + "/jugadas"), tAdj, "{\"uci\":\"d5c4\",\"origen\":\"MANUAL\"}").andExpect(status().isOk());
+        dgt = leer(llamar(post("/api/v1/partidas/" + p3 + "/jugadas/1/corregir"), tAdj, "{\"uci\":\"d2d4\"}").andExpect(status().isOk()));
+        assert "1. d4 d5 2. Nf3 *".equals(dgt.at("/pgn").asText()) : dgt.at("/pgn").asText(); // dxc4 dejó de ser legal
+
+        // Pestaña Celulares: el celular informa si detecta el tablero; se puede pasar a otro torneo
+        long tercero = leer(llamar(post("/api/v1/torneos"), admin, "{\"nombre\":\"Tercero\"}")).get("id").asLong();
+        String d2 = cel2.get("token").asText();
+        mvc.perform(get("/api/v1/dispositivo/estado?deteccion=LEYENDO").header("X-Dispositivo", d2)).andExpect(status().isOk());
+        JsonNode cels = leer(llamar(get("/api/v1/dispositivos"), tAp, null));
+        assert cels.size() == 1 && "LEYENDO".equals(cels.get(0).get("deteccion").asText()) : cels;
+        llamar(put("/api/v1/dispositivos/" + idCel2 + "/mesa"), tAp, "{\"mesa\":1,\"torneoId\":" + tercero + "}").andExpect(status().isForbidden());
+        JsonNode movido = leer(llamar(put("/api/v1/dispositivos/" + idCel2 + "/mesa"), admin, "{\"mesa\":1,\"torneoId\":" + tercero + "}")
+                .andExpect(status().isOk()));
+        assert movido.get("torneoId").asLong() == tercero && "C-01".equals(movido.get("codigo").asText()) : movido;
+        assert leer(llamar(get("/api/v1/dispositivos"), tAp, null)).isEmpty();
     }
 
     private long usuario(String admin, String nombre, String email) throws Exception {

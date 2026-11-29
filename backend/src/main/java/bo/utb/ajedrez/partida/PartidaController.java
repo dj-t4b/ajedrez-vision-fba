@@ -52,6 +52,14 @@ public class PartidaController {
         return service.crear(req, Acceso.uid(jwt));
     }
 
+    @PostMapping("/iniciar")
+    @Operation(summary = "Iniciar la ronda", description = "Los celulares de las partidas de esa ronda (o de todas) empiezan a leer")
+    public java.util.Map<String, Integer> iniciar(@RequestParam Long torneoId, @RequestParam(required = false) Integer ronda,
+                                                  @AuthenticationPrincipal Jwt jwt) {
+        acceso.exigir(jwt, torneoId, Permiso.GESTIONAR_PARTIDAS);
+        return java.util.Map.of("iniciadas", service.iniciar(torneoId, ronda));
+    }
+
     @PostMapping("/{id}/jugadas")
     @Operation(summary = "Cargar una jugada a mano", description = "Valida la jugada UCI contra la posición actual")
     public PartidaDetalle registrarJugada(@PathVariable Long id, @Valid @RequestBody JugadaRequest req, @AuthenticationPrincipal Jwt jwt) {
@@ -60,7 +68,7 @@ public class PartidaController {
     }
 
     @PostMapping("/{id}/jugadas/{numero}/corregir")
-    @Operation(summary = "Corregir una jugada", description = "Reemplaza la jugada indicada y descarta las posteriores")
+    @Operation(summary = "Corregir una jugada", description = "Reemplaza la jugada indicada y vuelve a aplicar las siguientes mientras sigan siendo legales")
     public PartidaDetalle corregir(@PathVariable Long id, @PathVariable int numero, @Valid @RequestBody CorreccionRequest req,
                                    @AuthenticationPrincipal Jwt jwt) {
         Partida p = arbitrable(id, jwt);

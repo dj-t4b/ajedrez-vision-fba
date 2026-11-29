@@ -29,7 +29,7 @@ public class PublicoController {
 
     public record TorneoPublico(Long id, String nombre, String categoria, String ciudad, LocalDate fechaInicio, long enCurso) {}
     /** Jugada sin datos internos (sin quién la registró ni su confianza). */
-    public record JugadaPublica(int numero, String san, String uci, String fenResultante) {}
+    public record JugadaPublica(int numero, String san, String uci, String fenResultante, java.time.LocalDateTime registradaEn) {}
     public record PartidaPublica(PartidaResumen partida, List<JugadaPublica> jugadas, String pgn) {}
 
     private final TorneoService torneos;
@@ -61,7 +61,7 @@ public class PublicoController {
     public PartidaPublica partida(@PathVariable Long id) {
         PartidaDetalle d = partidas.detalle(id);
         return new PartidaPublica(d.partida(),
-                d.jugadas().stream().map(j -> new JugadaPublica(j.numero(), j.san(), j.uci(), j.fenResultante())).toList(),
+                d.jugadas().stream().map(j -> new JugadaPublica(j.numero(), j.san(), j.uci(), j.fenResultante(), j.registradaEn())).toList(),
                 d.pgn());
     }
 

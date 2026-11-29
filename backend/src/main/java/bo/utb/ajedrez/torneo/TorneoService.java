@@ -91,6 +91,7 @@ public class TorneoService {
         t.setCategoria(vacioANull(req.categoria()));
         t.setCiudad(vacioANull(req.ciudad()));
         t.setFechaInicio(req.fechaInicio());
+        t.setRitmo(vacioANull(req.ritmo()));
         return t;
     }
 
@@ -105,6 +106,6 @@ public class TorneoService {
                 partidas.countByTorneoId(t.getId()),
                 partidas.countByTorneoIdAndEstado(t.getId(), Partida.Estado.EN_CURSO),
                 miRol.apply(t.getId()),
-                hasta != null && hasta.isAfter(LocalDateTime.now()) ? hasta : null);
+                hasta != null && hasta.isAfter(LocalDateTime.now()) ? hasta : null, t.getRitmo());
     }
 }
