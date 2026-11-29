@@ -234,7 +234,10 @@ function Celulares({ torneo, onCambio }) {
 function PanelVinculacion({ vinculacion, onCerrar }) {
   const [servidor, setServidor] = useState(() => localStorage.getItem(CLAVE_SERVIDOR) || vinculacion.servidor)
   const [qr, setQr] = useState('')
-  const contenido = `ajedrezfba://vincular?s=${encodeURIComponent(servidor)}&p=${vinculacion.pin}`
+  // Abierta por el túnel (o cualquier dirección pública), esa va primero en el QR; la red local queda de respaldo
+  const publica = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
+    ? '' : `i=${encodeURIComponent(location.origin + import.meta.env.BASE_URL.replace(/\/$/, ''))}&`
+  const contenido = `ajedrezfba://vincular?${publica}s=${encodeURIComponent(servidor)}&p=${vinculacion.pin}`
 
   useEffect(() => {
     QRCode.toDataURL(contenido, { width: 280, margin: 1 }).then(setQr)
