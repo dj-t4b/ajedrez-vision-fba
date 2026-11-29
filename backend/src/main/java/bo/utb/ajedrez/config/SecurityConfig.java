@@ -58,6 +58,10 @@ public class SecurityConfig {
                 // Los celulares no tienen cuenta: se autentican con su token de dispositivo en el controlador
                 .requestMatchers("/api/v1/dispositivo/**").permitAll()
                 .requestMatchers("/api/v1/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Visor público (solo lectura) y la web compilada
+                .requestMatchers(HttpMethod.GET, "/api/v1/publico/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.svg", "/login", "/panel", "/torneos", "/torneos/*",
+                        "/partidas", "/partidas/*", "/usuarios", "/registro", "/vivo", "/vivo/*").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertidorRoles())))

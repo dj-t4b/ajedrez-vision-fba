@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Camera, Copy, FileText, Hand, RotateCcw, Trash2, Undo2, X } from 'lucide-react'
-import { api, descargar } from '../api.js'
+import { api, BASE } from '../api.js'
 import { useDatos } from '../componentes/useDatos.js'
 import Tablero from '../componentes/Tablero.jsx'
 
@@ -130,9 +130,9 @@ export default function Partida() {
                 <Undo2 size={16} aria-hidden /> Deshacer última
               </button>
             )}
-            <button onClick={() => descargar(`/api/v1/reportes/partidas/${id}.pdf`, `planilla-${id}.pdf`).catch((e) => setError(e.message))}>
-              <FileText size={16} aria-hidden /> Planilla PDF
-            </button>
+            <a className="boton" href={`${BASE}/api/v1/publico/partidas/${id}/pgn`} download>
+              <FileText size={16} aria-hidden /> Descargar PGN
+            </a>
             {arbitra && enCurso && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span className="secundario">Finalizar con</span>

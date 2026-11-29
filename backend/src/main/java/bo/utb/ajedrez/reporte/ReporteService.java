@@ -72,35 +72,6 @@ public class ReporteService {
         return out.toByteArray();
     }
 
-    /** Planilla de una partida: datos, jugadas numeradas y PGN. */
-    public byte[] planillaPdf(Long id) {
-        Partida p = partidas.findById(id).orElseThrow(() -> new NoEncontradoException("Partida " + id + " no existe"));
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        Document doc = new Document(PageSize.A4, 48, 48, 48, 48);
-        PdfWriter.getInstance(doc, out);
-        doc.open();
-        doc.add(new Paragraph("Planilla de partida N° " + p.getId(), TITULO));
-        doc.add(new Paragraph(p.getBlancas() + " (blancas) – " + p.getNegras() + " (negras)", new Font(Font.HELVETICA, 12, Font.BOLD)));
-        doc.add(new Paragraph(torneo(p) + (p.getRonda() != null ? " · Ronda " + p.getRonda() : "")
-                + " · " + FECHA.format(p.getCreadaEn()) + " · Resultado: " + resultado(p), NORMAL));
-        doc.add(Chunk.NEWLINE);
-
-        PdfPTable t = tabla(new float[]{1, 3, 2, 3, 2}, "N°", "Blancas", "Origen", "Negras", "Origen");
-        List<Jugada> js = p.getJugadas();
-        for (int i = 0; i < js.size(); i += 2) {
-            Jugada b = js.get(i);
-            Jugada n = i + 1 < js.size() ? js.get(i + 1) : null;
-            celdas(t, i / 2 + 1, b.getSan(), origen(b), n == null ? "" : n.getSan(), n == null ? "" : origen(n));
-        }
-        doc.add(t);
-        doc.add(Chunk.NEWLINE);
-        doc.add(new Paragraph("PGN", new Font(Font.HELVETICA, 11, Font.BOLD)));
-        doc.add(new Paragraph(pgn(p), new Font(Font.COURIER, 10)));
-        doc.close();
-        log.info("Planilla PDF generada partida={}", id);
-        return out.toByteArray();
-    }
-
     /** Partidas en Excel: una hoja con el listado y el PGN de cada una. */
     public byte[] partidasExcel(Long torneoId) throws IOException {
         List<Partida> ps = partidas.buscar(null, torneoId);
@@ -176,8 +147,4 @@ public class ReporteService {
         return p.getEstado() == Partida.Estado.EN_CURSO ? "En curso" : p.getResultado();
     }
 
-    private static String origen(Jugada j) {
-        if (j.getOrigen() == Jugada.Origen.MANUAL) return "Manual";
-        return j.getConfianza() == null ? "Cámara" : "Cámara " + Math.round(j.getConfianza() * 100) + "%";
-    }
 }

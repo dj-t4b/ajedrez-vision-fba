@@ -1,6 +1,5 @@
 package bo.utb.ajedrez.reporte;
 
-import bo.utb.ajedrez.partida.PartidaService;
 import bo.utb.ajedrez.torneo.Acceso;
 import bo.utb.ajedrez.torneo.Acceso.Permiso;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,7 +11,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,12 +27,10 @@ public class ReporteController {
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     private final ReporteService service;
-    private final PartidaService partidas;
     private final Acceso acceso;
 
-    public ReporteController(ReporteService service, PartidaService partidas, Acceso acceso) {
+    public ReporteController(ReporteService service, Acceso acceso) {
         this.service = service;
-        this.partidas = partidas;
         this.acceso = acceso;
     }
 
@@ -48,12 +44,6 @@ public class ReporteController {
     public ResponseEntity<byte[]> partidasExcel(@RequestParam(required = false) Long torneoId, @AuthenticationPrincipal Jwt jwt) throws IOException {
         exigir(jwt, torneoId);
         return archivo(service.partidasExcel(torneoId), XLSX, "partidas.xlsx");
-    }
-
-    @GetMapping("/partidas/{id}.pdf")
-    public ResponseEntity<byte[]> planilla(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        exigir(jwt, partidas.buscar(id).getTorneo().getId());
-        return archivo(service.planillaPdf(id), MediaType.APPLICATION_PDF, "planilla-" + id + ".pdf");
     }
 
     private void exigir(Jwt jwt, Long torneoId) {
