@@ -85,6 +85,13 @@ object Deduccion {
 
     fun indice(s: Square): Int = (7 - s.rank.ordinal) * 8 + s.file.ordinal
 
+    /** Posición después de jugar [uci] (para seguir leyendo jugadas sin conexión). */
+    fun aplicar(fen: String, uci: String): String {
+        val b = Board().apply { loadFromFen(fen) }
+        b.doMove(b.legalMoves().first { uci(it) == uci })
+        return b.fen
+    }
+
     fun uci(m: Move): String {
         val base = m.from.value().lowercase() + m.to.value().lowercase()
         val corona = m.promotion
