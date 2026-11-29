@@ -89,4 +89,10 @@ class DeduccionTest {
         assertEquals(56, Deduccion.indice(Square.A1))
         assertEquals(63, Deduccion.indice(Square.H1))
     }
+
+    @Test
+    fun aplicarAvanzaLaPosicionSinConexion() {
+        val tras = Deduccion.aplicar(Deduccion.aplicar(inicial, "g1f3"), "e7e5")
+        assertTrue(tras.startsWith("rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w"))
+    }
 }
