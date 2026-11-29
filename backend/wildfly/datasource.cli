@@ -1,0 +1,16 @@
+# Configura en WildFly 41 el driver de MySQL y el datasource JNDI java:jboss/datasources/AjedrezDS.
+# Se ejecuta al construir la imagen (servidor embebido); la URL, el usuario y la clave se leen de las
+# variables de entorno del contenedor al arrancar (${env.*}).
+embed-server --std-out=echo --server-config=standalone.xml
+
+module add --name=com.mysql --resources=/tmp/mysql-connector-j.jar --dependencies=jakarta.transaction.api
+
+/subsystem=datasources/jdbc-driver=mysql:add(driver-name=mysql, driver-module-name=com.mysql, driver-class-name=com.mysql.cj.jdbc.Driver)
+
+data-source add --name=AjedrezDS --jndi-name=java:jboss/datasources/AjedrezDS --driver-name=mysql \
+    --connection-url=${env.DB_URL} --user-name=${env.DB_USER} --password=${env.DB_PASSWORD} \
+    --jta=false --min-pool-size=2 --max-pool-size=20 --validate-on-match=true --background-validation=false \
+    --valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLValidConnectionChecker \
+    --exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLExceptionSorter
+
+stop-embedded-server
