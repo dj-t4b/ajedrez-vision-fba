@@ -14,7 +14,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (sesion) return <Navigate to="/" replace />
+  if (sesion) return <Navigate to="/panel" replace />
 
   async function enviar(e) {
     e.preventDefault()

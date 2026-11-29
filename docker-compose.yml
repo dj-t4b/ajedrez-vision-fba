@@ -18,7 +18,9 @@ services:
       retries: 30
 
   wildfly:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       mysql:
         condition: service_healthy
