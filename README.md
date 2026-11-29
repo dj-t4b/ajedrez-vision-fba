@@ -46,6 +46,31 @@ Si la cámara se equivoca, el árbitro deshace la última jugada o la carga a ma
 
 En la prueba con un tablero plegable real, la app registró sola una partida de 37 jugadas (enroques, capturas y una captura al paso incluidas) sin correcciones.
 
+## Demo con un clic (iniciar.ps1 / detener.ps1)
+
+Para la defensa o para probar con varios celulares, en la raíz del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File iniciar.ps1
+```
+
+`iniciar.ps1` pide permisos de administrador y:
+
+1. enciende Docker Desktop si hace falta;
+2. guarda cómo estaba cada red y marca como **privada** la red Wi-Fi mientras dure la demo;
+3. abre el puerto **8080 solo para redes privadas** (regla de firewall temporal);
+4. pone la IP del PC en `.env` (`SERVIDOR_PUBLICO`, la dirección local de respaldo de los celulares);
+5. levanta WildFly + MySQL y un **túnel de Cloudflare** con una dirección pública temporal `https://….trycloudflare.com` (gratis, sin cuenta, cambia cada vez), para que el jurado entre desde su propio celular o laptop;
+6. muestra las direcciones y abre el panel.
+
+Con `-SinInternet` no levanta el túnel (solo red local). Al terminar:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File detener.ps1
+```
+
+`detener.ps1` apaga los contenedores (los datos de MySQL se conservan), **borra la regla del firewall** y devuelve cada red a la categoría que tenía. Antes de abrir el túnel, cambie la contraseña del administrador: la dirección es pública mientras está activa.
+
 ## Ejecutar con Docker Compose
 
 Requisitos: Docker Desktop.
