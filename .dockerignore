@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/target
+**/build
+**/.gradle
+web/dist
+android
+docs
+*.apk
+.env

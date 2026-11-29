@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_API_URL ?? '/ajedrez'
+export const BASE = import.meta.env.VITE_API_URL ?? '/ajedrez'
 const CLAVE = 'ajedrez.sesion'
 
 export function leerSesion() {
@@ -55,7 +55,7 @@ export async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
 
   if (res.status === 401 && sesion) {
     guardarSesion(null)
-    window.location.assign('/login')
+    window.location.assign(import.meta.env.BASE_URL + 'login')
   }
   if (!res.ok) {
     let detalle = `Error ${res.status}`
