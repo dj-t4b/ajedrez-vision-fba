@@ -16,9 +16,9 @@ flowchart LR
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | API REST Spring Boot 3.5 empaquetada como `.war` para WildFly 41. JWT, Swagger/OpenAPI, Flyway, logs SLF4J, reportes PDF (OpenPDF) y Excel (Apache POI). |
-| `web/` | Panel React + Vite: login, panel en vivo, partidas con tablero, CRUD de usuarios. |
+| `web/` | React + Vite, servida por WildFly en `/ajedrez/`: visor público (galería y tablero en vivo, sin cuenta) y panel con login, métricas en vivo, partidas con tablero, CRUD de usuarios, equipo por torneo, auditoría y reportes. |
 | `android/` | App Kotlin con CameraX y OpenCV. Se compila desde la terminal, sin Android Studio. |
-| `docs/` | UML: [casos de uso](docs/casos-de-uso.md), [clases](docs/clases.md), [entidad-relación](docs/er.md). |
+| `docs/` | UML: [casos de uso](docs/casos-de-uso.md), [clases](docs/clases.md), [entidad-relación](docs/er.md), [despliegue](docs/despliegue.md). |
 | `tasks/` | Plan y tareas por sprint. |
 
 ## Capturas
@@ -41,6 +41,8 @@ En lugar de clasificar cada pieza (lento y frágil), la app compara fotos y razo
 3. Después de cada jugada **compara cada casilla con la foto anterior**. Solo mide el centro de la casilla, corrido hacia la cámara, que es donde apoya la base de la pieza: con la cámara inclinada las piezas se recuestan y tapan los bordes de las casillas vecinas.
 4. **Elige entre las jugadas legales** la que mejor explica los cambios (incluye enroque, captura al paso y coronación). La confianza se mide comparando la ventaja de la mejor jugada con el ruido de la cámara; si es baja, muestra las opciones en notación algebraica para que el árbitro elija.
 5. Envía la jugada en notación UCI (`e2e4`) con su confianza. El servidor la vuelve a validar con las reglas.
+
+La app usa primero la dirección de internet (túnel) y, si no responde, la de la red local. Si no responde ninguna, guarda las jugadas en el celular y las envía en orden cuando vuelve la conexión.
 
 Si la cámara se equivoca, el árbitro deshace la última jugada o la carga a mano. Si la detección automática falla, se calibra tocando las 4 esquinas.
 
@@ -159,7 +161,9 @@ cd backend
 mvn test
 ```
 
-`FlujoApiTest` recorre el flujo completo contra una base H2 en memoria: login, permisos por rol, creación de partida, jugadas legales e ilegales, mate y cierre automático, deshacer, panel y reportes.
+`FlujoApiTest` recorre el flujo completo contra una base H2 en memoria: login, permisos por rol, creación de partida, jugadas legales e ilegales, mate y cierre automático, deshacer, panel, reportes, auditoría, visor público y PGN. La app tiene 24 pruebas unitarias (`android/gradlew testDebugUnitTest`).
+
+**CI:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) compila y prueba backend, web y app, y construye la imagen Docker en cada push y pull request.
 
 ## API principal
 
@@ -178,7 +182,8 @@ mvn test
 | GET/POST/PUT/DELETE | `/api/v1/usuarios` · GET `/api/v1/usuarios/directorio` | ADMIN · cualquiera autenticado |
 | GET | `/api/v1/auditoria?texto=&tipo=&desde=&hasta=` · `/api/v1/auditoria/csv` | ADMIN |
 | GET | `/api/v1/dashboard` | cualquiera autenticado |
-| GET | `/api/v1/reportes/partidas.pdf?torneoId=`, `.xlsx`, `/api/v1/reportes/partidas/{id}.pdf` | roles del torneo (sin torneo: ADMIN) |
+| GET | `/api/v1/reportes/partidas.pdf?torneoId=`, `.xlsx` | roles del torneo (sin torneo: ADMIN) |
+| GET | `/api/v1/publico/torneos` · `/torneos/{id}/partidas` · `/partidas/{id}` · `/partidas/{id}/pgn` | público (solo lectura) |
 | POST | `/api/v1/dispositivo/vincular` · GET `/estado` · POST `/jugadas` · DELETE `/jugadas/ultima` · POST `/resultado` | el celular, con su token (cabecera `X-Dispositivo`) |
 
 La documentación completa está en Swagger UI.
