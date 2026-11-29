@@ -17,8 +17,8 @@ export default function Partidas() {
   const { sesion } = useSesion()
   const [estado, setEstado] = useState('')
   const [torneoId, setTorneoId] = useState('')
-  const { datos: partidas, error } = useDatos(`/api/partidas${consulta({ estado, torneoId })}`, 5000)
-  const { datos: torneos } = useDatos('/api/torneos')
+  const { datos: partidas, error } = useDatos(`/api/v1/partidas${consulta({ estado, torneoId })}`, 5000)
+  const { datos: torneos } = useDatos('/api/v1/torneos')
 
   return (
     <>
@@ -46,7 +46,7 @@ export default function Partidas() {
 export function PartidasDelTorneo({ torneo }) {
   const navegar = useNavigate()
   const [estado, setEstado] = useState('')
-  const { datos: partidas, error } = useDatos(`/api/partidas${consulta({ estado, torneoId: torneo.id })}`, 5000)
+  const { datos: partidas, error } = useDatos(`/api/v1/partidas${consulta({ estado, torneoId: torneo.id })}`, 5000)
   const [creando, setCreando] = useState(false)
   const carga = torneo.miRol === 'ADMIN' || torneo.miRol === 'ARBITRO_PRINCIPAL'
 
@@ -77,8 +77,8 @@ function BotonesReporte({ sufijo }) {
   const bajar = (ruta, nombre) => descargar(ruta + sufijo, nombre).catch((e) => setError(e.message))
   return (
     <>
-      <button onClick={() => bajar('/api/reportes/partidas.pdf', 'partidas.pdf')}><FileText size={16} aria-hidden /> PDF</button>
-      <button onClick={() => bajar('/api/reportes/partidas.xlsx', 'partidas.xlsx')}><FileSpreadsheet size={16} aria-hidden /> Excel</button>
+      <button onClick={() => bajar('/api/v1/reportes/partidas.pdf', 'partidas.pdf')}><FileText size={16} aria-hidden /> PDF</button>
+      <button onClick={() => bajar('/api/v1/reportes/partidas.xlsx', 'partidas.xlsx')}><FileSpreadsheet size={16} aria-hidden /> Excel</button>
       {error && <span className="error" role="alert">{error}</span>}
     </>
   )
@@ -118,7 +118,7 @@ function NuevaPartida({ torneoId, onCancelar, onCreada }) {
     e.preventDefault()
     setEnviando(true)
     try {
-      const r = await api('/api/partidas', {
+      const r = await api('/api/v1/partidas', {
         metodo: 'POST',
         cuerpo: { ...f, torneoId, mesa: Number(f.mesa), ronda: f.ronda ? Number(f.ronda) : null },
       })
