@@ -202,3 +202,45 @@ input::placeholder { color: oklch(0.55 0.01 80); }
 .jugadas .san.activa { outline: 2px solid var(--acento); outline-offset: 1px; }
 .aviso-correccion { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: var(--acento-suave); color: var(--acento-hover); border-radius: var(--radio); padding: 10px 12px; font-size: 0.9375rem; }
 .filtros button[aria-selected="true"] { background: var(--tinta); color: white; border-color: var(--tinta); }
+
+/* Visor público */
+.visor { min-height: 100vh; }
+.visor-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; background: var(--tinta); color: oklch(0.92 0.01 85); }
+.visor-cabecera .marca small { color: oklch(0.72 0.01 85); }
+a.boton { text-decoration: none; }
+a.boton.primario { background: var(--acento); border-color: var(--acento); color: white; }
+a.boton.primario:hover { background: var(--acento-hover); }
+.visor-contenido { padding: 32px 24px 64px; max-width: 1240px; margin: 0 auto; }
+.selector-torneo { display: grid; gap: 4px; min-width: 260px; }
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.galeria .viva-arriba { display: flex; justify-content: space-between; align-items: center; }
+.galeria .mesa { font-weight: 600; }
+.galeria .jugadores { display: grid; gap: 2px; }
+.galeria .jugadores > span { display: inline-flex; align-items: center; gap: 8px; }
+.visor .jugadas td.san { font-weight: 500; }
+
+@media (max-width: 600px) {
+  .visor-contenido { padding: 20px 12px 48px; }
+  .visor-cabecera { padding: 10px 12px; }
+  .cabecera { flex-direction: column; align-items: stretch; }
+  .selector-torneo { min-width: 0; }
+  .galeria { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  h1 { font-size: 1.4rem; }
+  .barra-acciones { flex-wrap: wrap; }
+  .tabla th, .tabla td { padding: 8px 10px; }
+}
+
+/* Panel en celular: nada debe ensanchar la página más que la pantalla */
+@media (max-width: 960px) {
+  .app, .resumen, .partida { grid-template-columns: minmax(0, 1fr); }
+  .lateral { gap: 10px; }
+  .nav { flex-wrap: wrap; }
+  .usuario-actual { display: flex; align-items: center; gap: 10px; }
+  .usuario-actual button { margin-top: 0; }
+  .usuario-actual .rol { display: none; }
+  .vivas { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .formulario .campos { grid-template-columns: minmax(0, 1fr); }
+  .tabla { display: block; overflow-x: auto; max-width: 100%; }
+  .contenido { min-width: 0; }
+}
+.tabla { position: relative; } /* contiene los textos .sr-only de los encabezados dentro de la tabla (no ensanchan la página) */
