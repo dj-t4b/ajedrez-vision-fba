@@ -16,6 +16,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".CamaraActivity" android:screenOrientation="portrait" />
+        <!-- Vertical u horizontal; la orientación se fija sola apenas se ubica el tablero -->
+        <activity android:name=".CamaraActivity" />
     </application>
 </manifest>

@@ -67,5 +67,6 @@ public class Jugada {
     public Origen getOrigen() { return origen; }
     public Double getConfianza() { return confianza; }
     public LocalDateTime getRegistradaEn() { return registradaEn; }
+    public void setRegistradaEn(LocalDateTime t) { this.registradaEn = t; }
     public String getRegistradaPor() { return registradaPor; }
 }
