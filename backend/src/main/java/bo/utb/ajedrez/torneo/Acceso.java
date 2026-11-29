@@ -25,7 +25,7 @@ public class Acceso {
         ASIGNAR_PRINCIPAL,
         /** Designar árbitros y sus mesas. */
         ASIGNAR_ARBITROS,
-        /** Cargar partidas y jugadores, abrir la vinculación, reasignar mesas, reabrir partidas. */
+        /** Cargar partidas y jugadores, iniciar rondas, abrir la vinculación, mover y desvincular celulares, reabrir partidas. */
         GESTIONAR_PARTIDAS,
         /** Descargar reportes del torneo. */
         REPORTES
@@ -62,11 +62,11 @@ public class Acceso {
         return switch (p) {
             case VER, REPORTES -> true;
             case EDITAR_TORNEO, ASIGNAR_PRINCIPAL -> rol == RolTorneo.ORGANIZADOR;
-            case ASIGNAR_ARBITROS, GESTIONAR_PARTIDAS -> rol == RolTorneo.ARBITRO_PRINCIPAL;
+            case ASIGNAR_ARBITROS, GESTIONAR_PARTIDAS -> rol == RolTorneo.ARBITRO_PRINCIPAL || rol == RolTorneo.ADJUNTO_PRINCIPAL;
         };
     }
 
-    /** Corregir jugadas, finalizar partidas y desvincular celulares de esa mesa. */
+    /** Corregir jugadas y finalizar partidas de esa mesa. */
     public boolean puedeArbitrar(Jwt jwt, Long torneoId, Integer mesa) {
         return esAdmin(jwt) || asignacion(jwt, torneoId).map(a -> a.atiendeMesa(mesa)).orElse(false);
     }

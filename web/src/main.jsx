@@ -14,6 +14,7 @@ import Torneo from './paginas/Torneo.jsx'
 import Registro from './paginas/Registro.jsx'
 import Visor from './paginas/Visor.jsx'
 import VivoPartida from './paginas/VivoPartida.jsx'
+import Celulares from './paginas/Celulares.jsx'
 
 function Protegida({ children, rol }) {
   const { sesion } = useSesion()
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="torneos/:id" element={<Torneo />} />
             <Route path="partidas" element={<Partidas />} />
             <Route path="partidas/:id" element={<Partida />} />
+            <Route path="celulares" element={<Celulares />} />
             <Route path="usuarios" element={<Protegida rol="ADMIN"><Usuarios /></Protegida>} />
             <Route path="registro" element={<Protegida rol="ADMIN"><Registro /></Protegida>} />
           </Route>

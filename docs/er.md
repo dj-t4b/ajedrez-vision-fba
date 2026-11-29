@@ -1,6 +1,6 @@
 # Diagrama entidad-relación (MySQL)
 
-El esquema lo crea Flyway con `backend/src/main/resources/db/migration/` (V1: esquema inicial; V2: torneos; V3: roles por torneo y celulares; V4: auditoría; con migración de los datos existentes). La tabla AUDITORIA no tiene claves foráneas a propósito: el registro se conserva aunque se borre lo que describe..
+El esquema lo crea Flyway con `backend/src/main/resources/db/migration/` (V1: esquema inicial; V2: torneos; V3: roles por torneo y celulares; V4: auditoría; V5: ritmo, inicio de partida y estado de la cámara; con migración de los datos existentes). La tabla AUDITORIA no tiene claves foráneas a propósito: el registro se conserva aunque se borre lo que describe.
 
 ```mermaid
 erDiagram
@@ -27,6 +27,7 @@ erDiagram
         VARCHAR categoria "Absoluto, Sub-14..."
         VARCHAR ciudad
         DATE fecha_inicio
+        VARCHAR ritmo "90+30, vacío = sin relojes"
         DATETIME creado_en
         VARCHAR vinculacion_pin_hash "SHA-256 del PIN"
         DATETIME vinculacion_vence_en
@@ -62,6 +63,7 @@ erDiagram
         DATETIME vinculado_en
         DATETIME ultimo_contacto
         BOOLEAN revocado
+        VARCHAR deteccion "BUSCANDO, DETECTADO, LEYENDO"
     }
     PARTIDA {
         BIGINT id PK
@@ -75,6 +77,7 @@ erDiagram
         VARCHAR fen_actual
         BIGINT registrada_por FK
         DATETIME creada_en
+        DATETIME iniciada_en
     }
     JUGADA {
         BIGINT id PK

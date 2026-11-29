@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FileSpreadsheet, FileText, Plus } from 'lucide-react'
+import { FileSpreadsheet, FileText, Play, Plus } from 'lucide-react'
 import { api, descargar } from '../api.js'
 import { useSesion } from '../sesion.jsx'
 import { useDatos } from '../componentes/useDatos.js'
+import { gestiona } from '../Estructura.jsx'
+import { EstadoCelular } from './Celulares.jsx'
 
 const FILTROS = [['', 'Todas'], ['EN_CURSO', 'En curso'], ['FINALIZADA', 'Finalizadas']]
 export const nombreTorneo = (t) => (t.categoria ? `${t.nombre} · ${t.categoria}` : t.nombre)
@@ -47,8 +49,15 @@ export function PartidasDelTorneo({ torneo }) {
   const navegar = useNavigate()
   const [estado, setEstado] = useState('')
   const { datos: partidas, error } = useDatos(`/api/v1/partidas${consulta({ estado, torneoId: torneo.id })}`, 5000)
+  const { datos: celulares } = useDatos(`/api/v1/torneos/${torneo.id}/dispositivos`, 3000)
   const [creando, setCreando] = useState(false)
-  const carga = torneo.miRol === 'ADMIN' || torneo.miRol === 'ARBITRO_PRINCIPAL'
+  const [errorInicio, setErrorInicio] = useState('')
+  const carga = gestiona(torneo.miRol)
+  // Rondas con partidas que todavía no empezaron (null = partidas sin ronda)
+  const porIniciar = [...new Set(partidas?.filter((p) => p.estado === 'EN_CURSO' && !p.iniciadaEn).map((p) => p.ronda) ?? [])]
+    .sort((a, b) => (a ?? 0) - (b ?? 0))
+  const iniciar = (ronda) => api(`/api/v1/partidas/iniciar${consulta({ torneoId: torneo.id, ronda })}`, { metodo: 'POST' })
+    .then(() => setErrorInicio(''), (e) => setErrorInicio(e.message))
 
   return (
     <>
@@ -59,9 +68,25 @@ export function PartidasDelTorneo({ torneo }) {
           {carga && !creando && <button className="primario" onClick={() => setCreando(true)}><Plus size={18} aria-hidden /> Nueva partida</button>}
         </div>
       </div>
+      {carga && porIniciar.length > 0 && (
+        <div className="formulario" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <h2>Iniciar la ronda</h2>
+            <p className="ayuda">Todos los celulares de esa ronda empiezan a leer a la vez (tardan hasta 3 s en enterarse) y arrancan los relojes.</p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {porIniciar.map((r) => (
+              <button key={r ?? 'sin'} className="primario" onClick={() => iniciar(r)}>
+                <Play size={18} aria-hidden /> {r == null ? 'Iniciar todas las pendientes' : `Iniciar ronda ${r}`}
+              </button>
+            ))}
+          </div>
+          {errorInicio && <div className="error" role="alert">{errorInicio}</div>}
+        </div>
+      )}
       {creando && <NuevaPartida torneoId={torneo.id} onCancelar={() => setCreando(false)} onCreada={(id) => navegar(`/partidas/${id}`)} />}
       {error && <div className="error" role="alert">{error}</div>}
-      <TablaPartidas partidas={partidas} />
+      <TablaPartidas partidas={partidas} celulares={celulares} />
     </>
   )
 }
@@ -84,13 +109,15 @@ function BotonesReporte({ sufijo }) {
   )
 }
 
-function TablaPartidas({ partidas, conTorneo = false }) {
+/** @param celulares si se pasa, muestra qué está haciendo la cámara de cada mesa */
+function TablaPartidas({ partidas, conTorneo = false, celulares }) {
+  const camara = Object.fromEntries((celulares ?? []).map((c) => [c.mesa, c.deteccion]))
   const navegar = useNavigate()
   if (partidas?.length === 0) return <div className="vacio">No hay partidas con este filtro.</div>
   return (
     <table className="tabla">
       <thead>
-        <tr>{conTorneo && <th>Torneo</th>}<th>Mesa</th><th>Ronda</th><th>Blancas</th><th>Negras</th><th>Estado</th></tr>
+        <tr>{conTorneo && <th>Torneo</th>}<th>Mesa</th><th>Ronda</th><th>Blancas</th><th>Negras</th><th>Estado</th>{celulares && <th>Cámara</th>}</tr>
       </thead>
       <tbody>
         {partidas?.map((p) => (
@@ -100,7 +127,9 @@ function TablaPartidas({ partidas, conTorneo = false }) {
             <td className="num">{p.ronda ?? '–'}</td>
             <td><a href={`/partidas/${p.id}`} onClick={(e) => e.preventDefault()}>{p.blancas}</a></td>
             <td>{p.negras}</td>
-            <td>{p.estado === 'EN_CURSO' ? <span className="etiqueta vivo">En curso</span> : <span className="etiqueta">{p.resultado}</span>}</td>
+            <td>{p.estado !== 'EN_CURSO' ? <span className="etiqueta">{p.resultado}</span>
+              : p.iniciadaEn ? <span className="etiqueta vivo">En curso</span> : <span className="etiqueta">Sin iniciar</span>}</td>
+            {celulares && <td>{p.estado === 'EN_CURSO' && <EstadoCelular deteccion={camara[p.mesa]} />}</td>}
           </tr>
         ))}
       </tbody>

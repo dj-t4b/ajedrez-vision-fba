@@ -6,7 +6,7 @@ import { useSesion } from '../sesion.jsx'
 import { useDatos } from '../componentes/useDatos.js'
 import { ROLES_TORNEO } from '../Estructura.jsx'
 
-const VACIO = { nombre: '', categoria: '', ciudad: '', fechaInicio: '' }
+const VACIO = { nombre: '', categoria: '', ciudad: '', fechaInicio: '', ritmo: '' }
 const dia = (f) => (f ? new Date(f + 'T00:00').toLocaleDateString('es-BO') : '–')
 
 /** Solo el administrador crea y elimina torneos; el organizador edita los datos del suyo. */
@@ -101,7 +101,7 @@ export default function Torneos() {
 
 function FormTorneo({ torneo, onCancelar, onGuardado }) {
   const [f, setF] = useState(torneo
-    ? { nombre: torneo.nombre, categoria: torneo.categoria ?? '', ciudad: torneo.ciudad ?? '', fechaInicio: torneo.fechaInicio ?? '' }
+    ? { nombre: torneo.nombre, categoria: torneo.categoria ?? '', ciudad: torneo.ciudad ?? '', fechaInicio: torneo.fechaInicio ?? '', ritmo: torneo.ritmo ?? '' }
     : VACIO)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -112,7 +112,7 @@ function FormTorneo({ torneo, onCancelar, onGuardado }) {
     setEnviando(true)
     setError('')
     try {
-      const cuerpo = { nombre: f.nombre, categoria: f.categoria, ciudad: f.ciudad, fechaInicio: f.fechaInicio || null }
+      const cuerpo = { nombre: f.nombre, categoria: f.categoria, ciudad: f.ciudad, fechaInicio: f.fechaInicio || null, ritmo: f.ritmo }
       await api(torneo ? `/api/v1/torneos/${torneo.id}` : '/api/v1/torneos', { metodo: torneo ? 'PUT' : 'POST', cuerpo })
       onGuardado()
     } catch (err) {
@@ -130,6 +130,7 @@ function FormTorneo({ torneo, onCancelar, onGuardado }) {
         <label>Categoría<input maxLength={60} placeholder="Absoluto, Sub-14, Femenino…" {...campo('categoria')} /></label>
         <label>Ciudad<input maxLength={80} {...campo('ciudad')} /></label>
         <label>Fecha de inicio<input type="date" {...campo('fechaInicio')} /></label>
+        <label>Ritmo de juego<input pattern="\d{1,3}\+\d{1,3}" placeholder="90+30 (vacío = sin relojes)" title="Minutos + segundos por jugada, p. ej. 90+30" {...campo('ritmo')} /></label>
       </div>
       <div className="acciones">
         <button type="button" className="fantasma" onClick={onCancelar}>Cancelar</button>

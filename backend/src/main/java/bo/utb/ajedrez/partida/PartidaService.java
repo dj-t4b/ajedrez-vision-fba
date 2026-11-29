@@ -84,14 +84,27 @@ public class PartidaService {
         Partida p = buscar(id);
         List<Jugada> js = p.getJugadas();
         if (numero < 1 || numero > js.size()) throw new ReglaNegocioException("La partida no tiene la jugada " + numero);
-        List<String> descartadas = js.subList(numero - 1, js.size()).stream().map(Jugada::getSan).toList();
+        List<Jugada> siguientes = List.copyOf(js.subList(numero, js.size()));
         js.subList(numero - 1, js.size()).clear();
         repo.flush(); // libera los números de jugada antes de volver a usarlos
         p.setFenActual(numero == 1 ? Partida.FEN_INICIAL : js.get(numero - 2).getFenResultante());
         p.setEstado(Partida.Estado.EN_CURSO);
         p.setResultado("*");
-        log.info("Corrección partida={} desde #{} descartadas={} por {}", id, numero, descartadas, autor);
         aplicar(p, req, autor);
+        // Como los tableros DGT: las jugadas siguientes se mantienen mientras sigan siendo legales;
+        // desde la primera que deja de serlo se descartan y el árbitro las carga de nuevo.
+        List<String> descartadas = new java.util.ArrayList<>();
+        for (Jugada j : siguientes) {
+            if (!descartadas.isEmpty()) { descartadas.add(j.getSan()); continue; }
+            try {
+                aplicar(p, new JugadaRequest(j.getUci(), j.getOrigen(), j.getConfianza()), j.getRegistradaPor());
+                js.get(js.size() - 1).setRegistradaEn(j.getRegistradaEn());
+            } catch (ReglaNegocioException e) {
+                descartadas.add(j.getSan());
+            }
+        }
+        log.info("Corrección partida={} #{} por {}: mantenidas={} descartadas={}", id, numero, autor,
+                siguientes.size() - descartadas.size(), descartadas);
         return aDetalle(p);
     }
 
@@ -108,6 +121,16 @@ public class PartidaService {
         p.setResultado("*");
         log.info("Jugada deshecha partida={} #{} {}", id, quitada.getNumero(), quitada.getSan());
         return aDetalle(p);
+    }
+
+    /** Inicia las partidas en curso de una ronda (o todas si ronda es null): los celulares empiezan a leer. */
+    public int iniciar(Long torneoId, Integer ronda) {
+        var ahora = java.time.LocalDateTime.now();
+        var ps = repo.buscar(Partida.Estado.EN_CURSO, torneoId).stream()
+                .filter(p -> p.getIniciadaEn() == null && (ronda == null || ronda.equals(p.getRonda()))).toList();
+        ps.forEach(p -> p.setIniciadaEn(ahora));
+        log.info("Iniciadas torneo={} ronda={} partidas={}", torneoId, ronda, ps.size());
+        return ps.size();
     }
 
     public PartidaDetalle finalizar(Long id, String resultado) {

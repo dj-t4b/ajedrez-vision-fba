@@ -9,4 +9,5 @@ public interface DispositivoRepository extends JpaRepository<Dispositivo, Long> 
     Optional<Dispositivo> findByTokenHashAndRevocadoFalse(String tokenHash);
     List<Dispositivo> findByTorneoIdAndRevocadoFalseOrderByMesa(Long torneoId);
     long countByTorneoId(Long torneoId);
+    List<Dispositivo> findByRevocadoFalseOrderByTorneoIdAscMesaAsc();
 }

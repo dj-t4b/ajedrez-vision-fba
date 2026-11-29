@@ -41,8 +41,8 @@ class Api(contexto: Context) {
         return r
     }
 
-    /** Código, mesa y la partida en curso de la mesa (o null). */
-    fun estado() = JSONObject(pedir("GET", "/api/v1/dispositivo/estado"))
+    /** Código, mesa y la partida en curso de la mesa (o null). Informa de paso qué hace la cámara. */
+    fun estado(deteccion: String) = JSONObject(pedir("GET", "/api/v1/dispositivo/estado?deteccion=$deteccion"))
 
     fun registrarJugada(uci: String, confianza: Double) =
         JSONObject(pedir("POST", "/api/v1/dispositivo/jugadas", JSONObject().put("uci", uci).put("confianza", confianza)))
