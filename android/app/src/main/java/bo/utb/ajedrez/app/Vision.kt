@@ -1,14 +1,17 @@
 package bo.utb.ajedrez.app
 
 import android.graphics.Bitmap
+import android.util.Log
 import bo.utb.ajedrez.app.Geometria.P
 import org.opencv.android.Utils
+import org.opencv.calib3d.Calib3d
 import org.opencv.core.CvType
 import org.opencv.core.MatOfPoint
 import org.opencv.core.Scalar
 import org.opencv.core.Core
 import org.opencv.core.Mat
 import org.opencv.core.MatOfDouble
+import org.opencv.core.MatOfInt
 import org.opencv.core.MatOfPoint2f
 import org.opencv.core.Point
 import org.opencv.core.Rect
@@ -20,6 +23,7 @@ object Vision {
 
     private const val LADO = 480          // tablero enderezado de 480x480 px: casillas de 60 px
     private const val CASILLA = LADO / 8
+    private const val MARGEN = CASILLA / 2   // alrededor del tablero al afinar las esquinas ([refinarEsquinas])
     private const val ANCHO_BUSQUEDA = 800.0 // la búsqueda del tablero se hace sobre una imagen reducida
 
     /**
@@ -28,7 +32,8 @@ object Vision {
      * 2. se endereza ese contorno y se busca el ancho del marco a cada lado con el que 9 líneas
      *    igualmente espaciadas calzan con los bordes de las casillas;
      * 3. con las piezas se decide en qué eje están las filas, de qué lado están las blancas y
-     *    dónde está la columna a ([Geometria.orientar]).
+     *    dónde está la columna a ([Geometria.orientar]);
+     * 4. se afinan las esquinas con las casillas del centro vacío ([refinarEsquinas]).
      * @return esquinas a8, h8, h1, a1 en coordenadas de la foto, o null si no se encontró
      */
     fun buscarTablero(foto: Bitmap): List<P>? {
@@ -37,7 +42,7 @@ object Vision {
         val chico = Mat()
         Imgproc.resize(gris, chico, Size(), escala, escala, Imgproc.INTER_AREA)
         try {
-            val exterior = contornoExterior(chico) ?: return null
+            val exterior = contornoExterior(chico) ?: return null.also { Log.i("Ajedrez", "búsqueda: sin contorno exterior") }
             val juego = areaDeJuego(chico, exterior).map { P(it.x / escala, it.y / escala) }
 
             // Filas en un eje u otro: el candidato girado 90° es la misma lista de esquinas rotada una posición
@@ -48,11 +53,73 @@ object Vision {
             if (Geometria.puntajeInicial(desvG) > Geometria.puntajeInicial(desv)) {
                 esquinas = girado; medias = mediasG; desv = desvG
             }
-            if (Geometria.puntajeInicial(desv) <= 0) return null // no parece la posición inicial
-            return Geometria.orientar(medias).map { esquinas[it] }
+            if (Geometria.puntajeInicial(desv) <= 0) { // no parece la posición inicial
+                Log.i("Ajedrez", "búsqueda: no parece la posición inicial (puntaje ${Geometria.puntajeInicial(desv)})")
+                return null
+            }
+            return refinarEsquinas(gris, Geometria.orientar(medias).map { esquinas[it] })
         } finally {
             gris.release(); chico.release()
         }
+    }
+
+    /** [refinarEsquinas] sobre una foto: para la calibración a mano, donde el dedo no es preciso. */
+    fun refinar(foto: Bitmap, esquinas: List<P>): List<P> {
+        val gris = aGris(foto)
+        return refinarEsquinas(gris, esquinas).also { gris.release() }
+    }
+
+    /**
+     * Afina las esquinas a8, h8, h1, a1 con las casillas del centro, vacías en la posición inicial. Endereza con
+     * media casilla de margen, mide las columnas 1..7 en las filas 3 a 6 y las filas 2..6 a lo ancho (dos franjas
+     * por eje, así cada línea puede venir inclinada) y ajusta una homografía con esos 35 cruces. El tablero es
+     * plano, así que con las esquinas correctas calzan todas las líneas, también las de las filas con piezas y la
+     * del borde, sin confundirlas con la franja de coordenadas del marco. Si algo no cuadra, deja las esquinas.
+     */
+    private fun refinarEsquinas(gris: Mat, inicial: List<P>): List<P> {
+        var esquinas = inicial
+        repeat(3) { vuelta ->
+            val l = LADO.toDouble()
+            val m = MARGEN.toDouble()
+            val destino = MatOfPoint2f(Point(m, m), Point(m + l, m), Point(m + l, m + l), Point(m, m + l))
+            val h = Imgproc.getPerspectiveTransform(puntos(esquinas), destino)
+            val plano = Mat()
+            Imgproc.warpPerspective(gris, plano, h, Size(l + 2 * m, l + 2 * m))
+            Imgproc.GaussianBlur(plano, plano, Size(5.0, 5.0), 0.0)
+            fun lineas(franja: Mat, vertical: Boolean) = Geometria.lineasReales(
+                if (vertical) perfil(franja, dx = 1, dy = 0, eje = 0) else perfil(franja, dx = 0, dy = 1, eje = 1),
+                MARGEN, CASILLA, if (vertical) Geometria.COLUMNAS_CENTRO else Geometria.FILAS_CENTRO,
+            ).also { franja.release() }
+            fun desde(casilla: Int) = MARGEN + casilla * CASILLA + 5
+            fun hasta(casilla: Int) = MARGEN + casilla * CASILLA - 5
+            val c3 = lineas(plano.submat(desde(2), hasta(4), 0, plano.cols()), vertical = true)
+            val c5 = lineas(plano.submat(desde(4), hasta(6), 0, plano.cols()), vertical = true)
+            val f2 = lineas(plano.submat(0, plano.rows(), desde(0), hasta(4)), vertical = false)
+            val f6 = lineas(plano.submat(0, plano.rows(), desde(4), hasta(8)), vertical = false)
+            plano.release()
+            if (c3 == null || c5 == null || f2 == null || f6 == null) {
+                Log.i("Ajedrez", "refinar: no se ven las líneas del centro (vuelta $vuelta)")
+                h.release(); destino.release()
+                return esquinas
+            }
+            val cruces = Geometria.crucesCentro(c3, c5, f2, f6)
+            val ideal = MatOfPoint2f(*cruces.map { Point(it.second.x, it.second.y) }.toTypedArray())
+            val medido = MatOfPoint2f(*cruces.map { Point(it.first.x, it.first.y) }.toTypedArray())
+            val g = Calib3d.findHomography(ideal, medido) // casillas ideales -> casillas medidas del plano
+            ideal.release(); medido.release()
+            if (g.empty()) { h.release(); destino.release(); return esquinas }
+            // esquinas ideales -> plano medido (px) -> foto
+            val enPlano = proyectar(g, listOf(Point(0.0, 0.0), Point(8.0, 0.0), Point(8.0, 8.0), Point(0.0, 8.0)))
+                .map { Point(m + it.x * CASILLA, m + it.y * CASILLA) }
+            val inversa = h.inv()
+            val nuevas = proyectar(inversa, enPlano)
+            g.release(); h.release(); inversa.release(); destino.release()
+            val movimiento = nuevas.zip(esquinas).maxOf { (a, b) -> Math.hypot(a.x - b.x, a.y - b.y) }
+            Log.i("Ajedrez", "refinar: vuelta $vuelta, las esquinas se mueven %.1f px".format(movimiento))
+            esquinas = nuevas
+            if (movimiento < 1.0) return esquinas
+        }
+        return esquinas
     }
 
     /** El cuadrilátero convexo más grande (al menos 8 % de la imagen), en orden TL, TR, BR, BL. */
@@ -65,15 +132,27 @@ object Vision {
         Imgproc.findContours(bordes, contornos, Mat(), Imgproc.RETR_EXTERNAL, Imgproc.CHAIN_APPROX_SIMPLE)
         bordes.release()
         val minimo = 0.08 * gris.rows() * gris.cols()
-        val res = contornos.sortedByDescending { Imgproc.contourArea(it) }.take(5).firstNotNullOfOrNull { c ->
-            val c2 = MatOfPoint2f(*c.toArray())
+        fun cuadrilatero(puntosContorno: Array<Point>, tolerancia: Double): List<P>? {
+            val c2 = MatOfPoint2f(*puntosContorno)
             val aprox = MatOfPoint2f()
-            Imgproc.approxPolyDP(c2, aprox, 0.02 * Imgproc.arcLength(c2, true), true)
+            Imgproc.approxPolyDP(c2, aprox, tolerancia * Imgproc.arcLength(c2, true), true)
             val pts = aprox.toArray()
             val ok = pts.size == 4 && Imgproc.isContourConvex(MatOfPoint(*pts)) && Imgproc.contourArea(aprox) > minimo
             c2.release(); aprox.release()
-            if (ok) Geometria.ordenar(pts.map { P(it.x, it.y) }) else null
+            return if (ok) Geometria.ordenar(pts.map { P(it.x, it.y) }) else null
         }
+        val grandes = contornos.sortedByDescending { Imgproc.contourArea(it) }.take(5)
+        // Primero el contorno tal cual; si piezas que sobresalen del marco lo deforman, su envolvente convexa
+        // con más tolerancia (las esquinas luego se afinan con las casillas, así que basta aproximado)
+        val res = grandes.firstNotNullOfOrNull { cuadrilatero(it.toArray(), 0.02) }
+            ?: grandes.firstNotNullOfOrNull { c ->
+                val indices = MatOfInt()
+                Imgproc.convexHull(c, indices)
+                val todos = c.toArray()
+                val envolvente = indices.toArray().map { todos[it] }.toTypedArray()
+                indices.release()
+                cuadrilatero(envolvente, 0.02) ?: cuadrilatero(envolvente, 0.04)
+            }
         contornos.forEach { it.release() }
         return res
     }
