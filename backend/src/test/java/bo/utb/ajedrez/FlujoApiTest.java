@@ -128,7 +128,19 @@ class FlujoApiTest {
         llamar(get("/api/v1/reportes/partidas.pdf"), tOrg, null).andExpect(status().isForbidden());
         byte[] xlsx = llamar(get("/api/v1/reportes/partidas.xlsx"), admin, null).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assert xlsx[0] == 'P' && xlsx[1] == 'K';
-        llamar(get("/api/v1/reportes/partidas/" + partida + ".pdf"), tOrg, null).andExpect(status().isOk());
+        llamar(get("/api/v1/reportes/partidas/" + partida + ".pdf"), admin, null).andExpect(status().isNotFound()); // la partida va en PGN
+
+        // Visor público: sin iniciar sesión, solo lectura y sin datos internos
+        String torneosPub = mvc.perform(get("/api/v1/publico/torneos")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assert torneosPub.contains("Abierto FBA 2026") : torneosPub;
+        JsonNode galeria = leer(mvc.perform(get("/api/v1/publico/torneos/" + torneo + "/partidas")).andExpect(status().isOk()));
+        assert galeria.get(0).get("mesa").asInt() == 1 : galeria;
+        String pub = mvc.perform(get("/api/v1/publico/partidas/" + partida)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assert pub.contains("\"san\"") && !pub.contains("C-01") && !pub.contains("confianza") : pub;
+        String pgn = mvc.perform(get("/api/v1/publico/partidas/" + partida + "/pgn")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assert pgn.contains("[White \"Ana\"]") && pgn.contains("[Black \"Luis\"]") && pgn.contains("[Board \"1\"]") && pgn.contains("1. f3 e6") : pgn;
+        mvc.perform(post("/api/v1/publico/partidas")).andExpect(status().isUnauthorized()); // el visor no escribe
 
         // Desvincular: el token del celular deja de servir
         long idCel1 = leer(llamar(get("/api/v1/torneos/" + torneo + "/dispositivos"), tAp, null)).get(0).get("id").asLong();
