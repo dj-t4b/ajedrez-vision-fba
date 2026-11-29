@@ -17,7 +17,7 @@ export default function Estructura() {
           <div>FBA<small>Registro de partidas</small></div>
         </div>
         <nav className="nav" aria-label="Principal">
-          <NavLink to="/" end><LayoutDashboard size={18} aria-hidden /> Panel</NavLink>
+          <NavLink to="/panel"><LayoutDashboard size={18} aria-hidden /> Panel</NavLink>
           <NavLink to="/torneos"><Trophy size={18} aria-hidden /> Torneos</NavLink>
           <NavLink to="/partidas"><Swords size={18} aria-hidden /> Partidas</NavLink>
           {sesion.rol === 'ADMIN' && <NavLink to="/usuarios"><Users size={18} aria-hidden /> Usuarios</NavLink>}
