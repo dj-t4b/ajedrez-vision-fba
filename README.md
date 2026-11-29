@@ -6,7 +6,7 @@ Un árbitro apunta el teléfono al tablero; la app Android reconoce la jugada en
 
 ```mermaid
 flowchart LR
-    A["App Android<br/>CameraX + OpenCV"] -- "POST /api/partidas/{id}/jugadas<br/>JWT" --> B
+    A["App Android<br/>CameraX + OpenCV"] -- "POST /api/v1/partidas/{id}/jugadas<br/>JWT" --> B
     W["Panel web<br/>React + Vite"] -- "REST + JWT" --> B
     subgraph Docker Compose
         B["WildFly 41<br/>ajedrez.war (Spring Boot 3)"] -- JDBC --> C[("MySQL 8.4")]
@@ -55,7 +55,7 @@ copy .env.example .env
 docker compose up --build
 ```
 
-- API: http://localhost:8080/ajedrez/api/health
+- API: http://localhost:8080/ajedrez/api/v1/health
 - Swagger UI: http://localhost:8080/ajedrez/swagger-ui.html
 - MySQL queda expuesto en el puerto 3307 del equipo.
 
@@ -119,7 +119,7 @@ El APK ya compilado está en la sección **Releases** del repositorio.
    Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
    New-NetFirewallRule -DisplayName "Ajedrez API 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
    ```
-4. Para comprobarlo, abrir `http://IP-DEL-PC:8080/ajedrez/api/health` en el navegador del celular: debe decir `{"estado":"ok"}`. Después, escanear el QR de la web con la app.
+4. Para comprobarlo, abrir `http://IP-DEL-PC:8080/ajedrez/api/v1/health` en el navegador del celular: debe decir `{"estado":"ok"}`. Después, escanear el QR de la web con la app.
 
 En redes públicas o de la universidad (que suelen aislar a los equipos entre sí) conviene usar el punto de acceso de un celular.
 
@@ -136,20 +136,20 @@ mvn test
 
 | Método | Ruta | Rol |
 |---|---|---|
-| POST | `/api/auth/login` | público |
-| GET | `/api/torneos`, `/api/torneos/{id}` | cualquiera autenticado |
-| POST/DELETE | `/api/torneos` | ADMIN |
-| PUT | `/api/torneos/{id}` | ADMIN, organizador |
-| GET/POST | `/api/torneos/{id}/asignaciones` (equipo) · PUT `/api/asignaciones/{id}/mesas` · DELETE | según el rol (ver matriz) |
-| POST/DELETE | `/api/torneos/{id}/vinculacion` (QR + PIN) | ADMIN, árbitro principal |
-| GET | `/api/torneos/{id}/dispositivos` · PUT `/api/dispositivos/{id}/mesa` · DELETE | roles del torneo / árbitro principal |
-| GET | `/api/partidas?torneoId=&estado=`, `/api/partidas/{id}` | cualquiera autenticado |
-| POST | `/api/partidas` (mesa, ronda, jugadores) · POST `/{id}/reabrir` · DELETE | ADMIN, árbitro principal |
-| POST | `/api/partidas/{id}/jugadas` · `/{id}/jugadas/{n}/corregir` · DELETE `/ultima` · PATCH `/resultado` | ADMIN, árbitro principal, árbitro de esa mesa |
-| GET/POST/PUT/DELETE | `/api/usuarios` · GET `/api/usuarios/directorio` | ADMIN · cualquiera autenticado |
-| GET | `/api/auditoria?texto=&tipo=&desde=&hasta=` · `/api/auditoria/csv` | ADMIN |
-| GET | `/api/dashboard` | cualquiera autenticado |
-| GET | `/api/reportes/partidas.pdf?torneoId=`, `.xlsx`, `/api/reportes/partidas/{id}.pdf` | roles del torneo (sin torneo: ADMIN) |
-| POST | `/api/dispositivo/vincular` · GET `/estado` · POST `/jugadas` · DELETE `/jugadas/ultima` · POST `/resultado` | el celular, con su token (cabecera `X-Dispositivo`) |
+| POST | `/api/v1/auth/login` | público |
+| GET | `/api/v1/torneos`, `/api/v1/torneos/{id}` | cualquiera autenticado |
+| POST/DELETE | `/api/v1/torneos` | ADMIN |
+| PUT | `/api/v1/torneos/{id}` | ADMIN, organizador |
+| GET/POST | `/api/v1/torneos/{id}/asignaciones` (equipo) · PUT `/api/v1/asignaciones/{id}/mesas` · DELETE | según el rol (ver matriz) |
+| POST/DELETE | `/api/v1/torneos/{id}/vinculacion` (QR + PIN) | ADMIN, árbitro principal |
+| GET | `/api/v1/torneos/{id}/dispositivos` · PUT `/api/v1/dispositivos/{id}/mesa` · DELETE | roles del torneo / árbitro principal |
+| GET | `/api/v1/partidas?torneoId=&estado=`, `/api/v1/partidas/{id}` | cualquiera autenticado |
+| POST | `/api/v1/partidas` (mesa, ronda, jugadores) · POST `/{id}/reabrir` · DELETE | ADMIN, árbitro principal |
+| POST | `/api/v1/partidas/{id}/jugadas` · `/{id}/jugadas/{n}/corregir` · DELETE `/ultima` · PATCH `/resultado` | ADMIN, árbitro principal, árbitro de esa mesa |
+| GET/POST/PUT/DELETE | `/api/v1/usuarios` · GET `/api/v1/usuarios/directorio` | ADMIN · cualquiera autenticado |
+| GET | `/api/v1/auditoria?texto=&tipo=&desde=&hasta=` · `/api/v1/auditoria/csv` | ADMIN |
+| GET | `/api/v1/dashboard` | cualquiera autenticado |
+| GET | `/api/v1/reportes/partidas.pdf?torneoId=`, `.xlsx`, `/api/v1/reportes/partidas/{id}.pdf` | roles del torneo (sin torneo: ADMIN) |
+| POST | `/api/v1/dispositivo/vincular` · GET `/estado` · POST `/jugadas` · DELETE `/jugadas/ultima` · POST `/resultado` | el celular, con su token (cabecera `X-Dispositivo`) |
 
 La documentación completa está en Swagger UI.

@@ -9,7 +9,7 @@ import java.util.Map;
 @RestController
 public class HealthController {
 
-    @GetMapping("/api/health")
+    @GetMapping("/api/v1/health")
     @SecurityRequirements
     public Map<String, String> health() {
         return Map.of("estado", "ok");

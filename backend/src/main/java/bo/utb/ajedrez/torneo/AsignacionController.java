@@ -49,13 +49,13 @@ public class AsignacionController {
         this.acceso = acceso;
     }
 
-    @GetMapping("/api/torneos/{id}/asignaciones")
+    @GetMapping("/api/v1/torneos/{id}/asignaciones")
     public List<AsignacionResponse> listar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         acceso.exigir(jwt, id, Permiso.VER);
         return repo.findByTorneoIdOrderByRol(id).stream().map(AsignacionResponse::de).toList();
     }
 
-    @PostMapping("/api/torneos/{id}/asignaciones")
+    @PostMapping("/api/v1/torneos/{id}/asignaciones")
     @ResponseStatus(HttpStatus.CREATED)
     public AsignacionResponse crear(@PathVariable Long id, @Valid @RequestBody AsignacionRequest req, @AuthenticationPrincipal Jwt jwt) {
         exigirPuedeAsignar(jwt, id, req.rol());
@@ -72,7 +72,7 @@ public class AsignacionController {
     }
 
     /** Mesas de un árbitro (vacío = todas). */
-    @PutMapping("/api/asignaciones/{id}/mesas")
+    @PutMapping("/api/v1/asignaciones/{id}/mesas")
     public AsignacionResponse mesas(@PathVariable Long id, @RequestBody MesasRequest req, @AuthenticationPrincipal Jwt jwt) {
         Asignacion a = buscar(id);
         acceso.exigir(jwt, a.getTorneo().getId(), Permiso.ASIGNAR_ARBITROS);
@@ -83,7 +83,7 @@ public class AsignacionController {
         return AsignacionResponse.de(a);
     }
 
-    @DeleteMapping("/api/asignaciones/{id}")
+    @DeleteMapping("/api/v1/asignaciones/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void quitar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         Asignacion a = buscar(id);
