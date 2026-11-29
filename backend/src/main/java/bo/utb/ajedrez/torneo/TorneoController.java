@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/torneos")
+@RequestMapping("/api/v1/torneos")
 @Tag(name = "Torneos", description = "Torneos (puede haber varios a la vez, p. ej. por categoría)")
 public class TorneoController {
 

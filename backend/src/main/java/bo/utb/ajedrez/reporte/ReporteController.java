@@ -21,7 +21,7 @@ import java.io.IOException;
 
 /** Reportes de un torneo (cualquier rol del torneo) o de todos (solo el administrador). */
 @RestController
-@RequestMapping("/api/reportes")
+@RequestMapping("/api/v1/reportes")
 @Tag(name = "Reportes", description = "Reportes PDF y Excel")
 public class ReporteController {
 

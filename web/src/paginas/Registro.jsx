@@ -11,7 +11,7 @@ export default function Registro() {
   const [f, setF] = useState({ texto: '', tipo: '', desde: '', hasta: '' })
   const [aplicado, setAplicado] = useState(f)
   const consulta = new URLSearchParams(Object.entries(aplicado).filter(([, v]) => v)).toString()
-  const { datos: filas, error } = useDatos(`/api/auditoria${consulta ? `?${consulta}` : ''}`, 10000)
+  const { datos: filas, error } = useDatos(`/api/v1/auditoria${consulta ? `?${consulta}` : ''}`, 10000)
   const [errorCsv, setErrorCsv] = useState('')
   const campo = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) })
 
@@ -22,7 +22,7 @@ export default function Registro() {
           <h1>Registro</h1>
           <p>Todo lo que hacen los usuarios (administrador incluido) y los celulares, con su resultado. Las contraseñas y el PIN no se guardan.</p>
         </div>
-        <button onClick={() => descargar(`/api/auditoria/csv${consulta ? `?${consulta}` : ''}`, 'auditoria.csv').catch((e) => setErrorCsv(e.message))}>
+        <button onClick={() => descargar(`/api/v1/auditoria/csv${consulta ? `?${consulta}` : ''}`, 'auditoria.csv').catch((e) => setErrorCsv(e.message))}>
           <Download size={16} aria-hidden /> Exportar CSV
         </button>
       </div>

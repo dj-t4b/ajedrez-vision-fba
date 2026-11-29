@@ -13,7 +13,7 @@ const dia = (f) => (f ? new Date(f + 'T00:00').toLocaleDateString('es-BO') : 'â€
 export default function Torneos() {
   const { sesion } = useSesion()
   const navegar = useNavigate()
-  const { datos: torneos, error, recargar } = useDatos('/api/torneos', 5000)
+  const { datos: torneos, error, recargar } = useDatos('/api/v1/torneos', 5000)
   const [editando, setEditando] = useState(null) // null | 'nuevo' | torneo
   const [borrando, setBorrando] = useState(null)
   const [errorAccion, setErrorAccion] = useState('')
@@ -24,7 +24,7 @@ export default function Torneos() {
   async function eliminar(t) {
     setErrorAccion('')
     try {
-      await api(`/api/torneos/${t.id}`, { metodo: 'DELETE' })
+      await api(`/api/v1/torneos/${t.id}`, { metodo: 'DELETE' })
       setBorrando(null)
       recargar()
     } catch (e) {
@@ -113,7 +113,7 @@ function FormTorneo({ torneo, onCancelar, onGuardado }) {
     setError('')
     try {
       const cuerpo = { nombre: f.nombre, categoria: f.categoria, ciudad: f.ciudad, fechaInicio: f.fechaInicio || null }
-      await api(torneo ? `/api/torneos/${torneo.id}` : '/api/torneos', { metodo: torneo ? 'PUT' : 'POST', cuerpo })
+      await api(torneo ? `/api/v1/torneos/${torneo.id}` : '/api/v1/torneos', { metodo: torneo ? 'PUT' : 'POST', cuerpo })
       onGuardado()
     } catch (err) {
       setError(err.message)

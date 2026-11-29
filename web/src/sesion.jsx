@@ -7,7 +7,7 @@ export function ProveedorSesion({ children }) {
   const [sesion, setSesion] = useState(leerSesion)
 
   async function entrar(email, password) {
-    const r = await api('/api/auth/login', { metodo: 'POST', cuerpo: { email, password } })
+    const r = await api('/api/v1/auth/login', { metodo: 'POST', cuerpo: { email, password } })
     const s = { token: r.token, id: r.id, nombre: r.nombre, rol: r.rol, expira: Date.now() + r.expiraEnSegundos * 1000 }
     guardarSesion(s)
     setSesion(s)
