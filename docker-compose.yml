@@ -24,6 +24,8 @@ services:
         condition: service_healthy
     environment:
       DB_URL: jdbc:mysql://mysql:3306/ajedrez?serverTimezone=UTC
+      # La app usa el datasource JNDI que administra WildFly (backend/wildfly/datasource.cli)
+      SPRING_DATASOURCE_JNDI_NAME: java:jboss/datasources/AjedrezDS
       DB_USER: ${DB_USER:-ajedrez}
       DB_PASSWORD: ${DB_PASSWORD:-ajedrez}
       JWT_SECRET: ${JWT_SECRET:-cambie-este-secreto-en-el-archivo-env-0123456789}
