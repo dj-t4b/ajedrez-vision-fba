@@ -61,7 +61,7 @@ public class SecurityConfig {
                 // Visor público (solo lectura) y la web compilada
                 .requestMatchers(HttpMethod.GET, "/api/v1/publico/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.svg", "/login", "/panel", "/torneos", "/torneos/*",
-                        "/partidas", "/partidas/*", "/usuarios", "/registro", "/vivo", "/vivo/*").permitAll()
+                        "/partidas", "/partidas/*", "/usuarios", "/celulares", "/registro", "/vivo", "/vivo/*").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(convertidorRoles())))

@@ -11,7 +11,8 @@ import java.util.Set;
 @Table(name = "asignacion_torneo")
 public class Asignacion {
 
-    public enum RolTorneo { ORGANIZADOR, ARBITRO_PRINCIPAL, ARBITRO }
+    /** ADJUNTO_PRINCIPAL: reemplaza al árbitro principal en su ausencia, con sus mismos permisos. */
+    public enum RolTorneo { ORGANIZADOR, ARBITRO_PRINCIPAL, ADJUNTO_PRINCIPAL, ARBITRO }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,7 +47,7 @@ public class Asignacion {
     /** ¿Puede actuar en esa mesa? El árbitro principal en todas; el árbitro en las suyas (vacío = todas). */
     public boolean atiendeMesa(Integer mesa) {
         return switch (rol) {
-            case ARBITRO_PRINCIPAL -> true;
+            case ARBITRO_PRINCIPAL, ADJUNTO_PRINCIPAL -> true;
             case ARBITRO -> mesas.isEmpty() || (mesa != null && mesas.contains(mesa));
             case ORGANIZADOR -> false;
         };

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, Camera, Copy, FileText, Hand, RotateCcw, Tras
 import { api, BASE } from '../api.js'
 import { useDatos } from '../componentes/useDatos.js'
 import Tablero from '../componentes/Tablero.jsx'
+import Relojes from '../componentes/Relojes.jsx'
 
 const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 /** Por debajo de esta confianza la jugada leída por la cámara se marca para revisión. */
@@ -18,6 +19,7 @@ export default function Partida() {
   const [copiado, setCopiado] = useState(false)
   const [corrigiendo, setCorrigiendo] = useState(null) // número de jugada que se está corrigiendo
   const [borrando, setBorrando] = useState(false)
+  const [nota, setNota] = useState('')
   const navegar = useNavigate()
 
   if (errorCarga && !datos) return <div className="error" role="alert">{errorCarga}</div>
@@ -34,8 +36,13 @@ export default function Partida() {
   async function accion(ruta, metodo, cuerpo) {
     setError('')
     setOcupado(true)
+    setNota('')
     try {
-      setDatos(await api(ruta, { metodo, cuerpo }))
+      const r = await api(ruta, { metodo, cuerpo })
+      // Corrección estilo DGT: las jugadas siguientes se mantienen salvo desde la que dejó de ser legal
+      const perdidas = corrigiendo ? jugadas.length - r.jugadas.length : 0
+      if (perdidas > 0) setNota(`Se descartaron ${perdidas} ${perdidas === 1 ? 'jugada' : 'jugadas'} desde la ${r.jugadas.length + 1}, que dejó de ser legal; cárguelas de nuevo.`)
+      setDatos(r)
       setCorrigiendo(null)
     } catch (e) {
       setError(e.message)
@@ -94,9 +101,11 @@ export default function Partida() {
 
         <div className="lado">
           {error && <div className="error" role="alert">{error}</div>}
+          {nota && <div className="aviso-correccion" role="status"><span>{nota}</span></div>}
+          <Relojes partida={p} jugadas={jugadas} />
           {aCorregir ? (
             <div className="aviso-correccion" role="status">
-              <span>Corrigiendo la jugada {Math.ceil(corrigiendo / 2)}{corrigiendo % 2 ? '.' : '…'} {aCorregir.san}: arrastre la pieza correcta. Las jugadas posteriores se descartan.</span>
+              <span>Corrigiendo la jugada {Math.ceil(corrigiendo / 2)}{corrigiendo % 2 ? '.' : '…'} {aCorregir.san}: arrastre la pieza correcta. Las jugadas siguientes se mantienen mientras sigan siendo legales.</span>
               <button className="fantasma" onClick={() => setCorrigiendo(null)} aria-label="Cancelar corrección"><X size={16} aria-hidden /></button>
             </div>
           ) : arbitra && (

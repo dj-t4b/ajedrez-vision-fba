@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class WebController {
 
     @GetMapping({"/", "/login", "/panel", "/torneos", "/torneos/{id}", "/partidas", "/partidas/{id}",
-            "/usuarios", "/registro", "/vivo", "/vivo/{id}"})
+            "/usuarios", "/celulares", "/registro", "/vivo", "/vivo/{id}"})
     public String web() {
         return "forward:/index.html";
     }

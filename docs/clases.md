@@ -30,6 +30,7 @@ classDiagram
         <<enumeration>>
         ORGANIZADOR
         ARBITRO_PRINCIPAL
+        ADJUNTO_PRINCIPAL
         ARBITRO
     }
     class Dispositivo {

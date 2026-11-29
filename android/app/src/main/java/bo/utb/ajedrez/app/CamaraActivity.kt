@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -141,7 +142,8 @@ class CamaraActivity : ComponentActivity() {
         while (isActive) {
             try {
                 if (!ocupado) vaciarCola()
-                val e = withContext(Dispatchers.IO) { api.estado() }
+                val deteccion = when { leyendo -> "LEYENDO"; referencia != null -> "DETECTADO"; else -> "BUSCANDO" }
+                val e = withContext(Dispatchers.IO) { api.estado(deteccion) }
                 identidad.text = "${e.getString("codigo")} · Mesa ${e.getInt("mesa")}"
                 // con jugadas pendientes el servidor va atrasado: no se toma su posición como corrección
                 if (!ocupado && cola.vacia) aplicarEstado(e.optJSONObject("partida"), e.getInt("mesa"))
@@ -192,6 +194,8 @@ class CamaraActivity : ComponentActivity() {
             capturar()?.let { nueva -> soltarReferencias(); referencia = nueva; guardarPosicion(nueva) }
         }
         mostrar(detalle)
+        // El árbitro principal inició la ronda desde la web: empieza a leer apenas el tablero está ubicado
+        if (!p.isNull("iniciadaEn") && iniciar.isEnabled && !leyendo) iniciarLectura()
     }
 
     private fun volverAVincular() {
@@ -200,6 +204,7 @@ class CamaraActivity : ComponentActivity() {
     }
 
     private fun reiniciarDeteccion(mensaje: String) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         pausarLectura()
         calibrando = false
         marcas.limpiar()
@@ -289,6 +294,8 @@ class CamaraActivity : ComponentActivity() {
             soltarReferencias()
             referencia = capturar()
             referencia?.let { guardarPosicion(it) }
+            // Con el tablero ubicado no se gira la pantalla: girarla movería las esquinas marcadas
+            if (referencia != null) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
             buscando = false
             iniciar.isEnabled = referencia != null
             estado.text = if (referencia == null) "No se pudo capturar la imagen; calibre de nuevo."

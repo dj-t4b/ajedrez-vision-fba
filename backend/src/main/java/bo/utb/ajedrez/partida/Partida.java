@@ -52,6 +52,10 @@ public class Partida {
     @Column(name = "creada_en", nullable = false)
     private LocalDateTime creadaEn = LocalDateTime.now();
 
+    /** Cuándo se inició (botón Iniciar del árbitro principal); null = los celulares aún no leen. */
+    @Column(name = "iniciada_en")
+    private LocalDateTime iniciadaEn;
+
     @OneToMany(mappedBy = "partida", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("numero")
     private List<Jugada> jugadas = new ArrayList<>();
@@ -76,5 +80,7 @@ public class Partida {
     public Usuario getRegistradaPor() { return registradaPor; }
     public void setRegistradaPor(Usuario registradaPor) { this.registradaPor = registradaPor; }
     public LocalDateTime getCreadaEn() { return creadaEn; }
+    public LocalDateTime getIniciadaEn() { return iniciadaEn; }
+    public void setIniciadaEn(LocalDateTime t) { this.iniciadaEn = t; }
     public List<Jugada> getJugadas() { return jugadas; }
 }

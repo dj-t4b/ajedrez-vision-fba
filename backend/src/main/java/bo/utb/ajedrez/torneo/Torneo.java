@@ -28,6 +28,10 @@ public class Torneo {
     @Column(name = "creado_en", nullable = false)
     private LocalDateTime creadoEn = LocalDateTime.now();
 
+    /** Ritmo de juego, p. ej. 90+30 (minutos + segundos de incremento); null = sin relojes. */
+    @Column(length = 20)
+    private String ritmo;
+
     /** Vinculación de celulares abierta: hash del PIN y hasta cuándo vale. */
     @Column(name = "vinculacion_pin_hash", length = 64)
     private String vinculacionPinHash;
@@ -44,6 +48,8 @@ public class Torneo {
     public void setCiudad(String ciudad) { this.ciudad = ciudad; }
     public LocalDate getFechaInicio() { return fechaInicio; }
     public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
+    public String getRitmo() { return ritmo; }
+    public void setRitmo(String ritmo) { this.ritmo = ritmo; }
     public LocalDateTime getCreadoEn() { return creadoEn; }
     public String getVinculacionPinHash() { return vinculacionPinHash; }
     public void setVinculacionPinHash(String h) { this.vinculacionPinHash = h; }
