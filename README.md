@@ -61,6 +61,10 @@ docker compose up --build
 
 Al arrancar con la base vacía se crea el administrador definido en `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`).
 
+**WildFly 41:** al construir la imagen se registra en WildFly el driver de MySQL y el **datasource JNDI** `java:jboss/datasources/AjedrezDS` (`backend/wildfly/datasource.cli`); la URL, el usuario y la clave se leen de las variables de entorno al arrancar, y la aplicación usa ese datasource (`SPRING_DATASOURCE_JNDI_NAME`).
+
+**Logs:** la aplicación escribe **logs estructurados en JSON** (formato ECS: fecha, nivel, clase, hilo y mensaje), visibles con `docker compose logs -f wildfly`. Además, cada acción de los usuarios y los celulares queda en el **registro de auditoría** (pantalla «Registro» del administrador).
+
 ## Ejecutar sin Docker (desarrollo)
 
 Requisitos: JDK 21 o superior, Maven, Node 20+, un MySQL o MariaDB local y WildFly 41.
