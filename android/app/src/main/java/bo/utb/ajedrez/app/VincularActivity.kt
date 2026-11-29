@@ -83,9 +83,10 @@ class VincularActivity : ComponentActivity() {
                 runCatching { detector.detectAndDecode(m) }.getOrNull().also { m.release() }
             }
             val qr = texto?.let { Api.leerQr(it) } ?: continue
-            servidor.setText(qr.first)
-            pin.setText(qr.second)
-            vincular(qr.first, qr.second)
+            servidor.setText(qr.local)
+            pin.setText(qr.pin)
+            api.internet = qr.internet
+            vincular(qr.local, qr.pin)
         }
     }
 
