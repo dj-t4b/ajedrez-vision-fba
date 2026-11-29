@@ -131,7 +131,7 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 El APK ya compilado está en la sección **Releases** del repositorio.
 
-**Uso:** el administrador crea el torneo y nombra al organizador; el organizador nombra al árbitro principal; el árbitro principal designa árbitros, carga las partidas por mesa con los jugadores y abre la **vinculación de celulares** en la pestaña Celulares del torneo. Cada celular escanea el QR (o escribe el PIN): recibe un código (C-07) y una mesa, que muestra arriba en grande. Con el tablero en la posición inicial y el celular fijo en un soporte (puede estar inclinado), la cuadrícula verde aparece sola.
+**Uso:** el administrador crea el torneo y nombra al organizador; el organizador nombra al árbitro principal (y a su adjunto, que lo reemplaza en su ausencia); el árbitro principal designa árbitros, carga las partidas por mesa con los jugadores y abre la **vinculación de celulares** en la pestaña Celulares. Cuando la ronda está lista, toca **Iniciar ronda** y todos los celulares empiezan a leer a la vez. Cada celular escanea el QR (o escribe el PIN): recibe un código (C-07) y una mesa, que muestra arriba en grande. Con el tablero en la posición inicial y el celular fijo en un soporte (puede estar inclinado), la cuadrícula verde aparece sola.
 
 **Registro automático:** no hace falta tocar nada. Registra siempre la jugada más probable; si la confianza es baja la muestra en ámbar con «?» y queda marcada en la web para que el árbitro la revise. La app compara unas 3 imágenes por segundo; cuando hubo movimiento (la mano del jugador) y la imagen vuelve a quedar quieta ~1 segundo, deduce la jugada y la registra. La jugada aparece grande y en verde en el centro de la pantalla un momento, **sin sonido** para no distraer a los jugadores. Si la mano pasó sin mover nada, no hace nada.
 - «Terminar partida»: elegir 1-0, 0-1 o ½-½ y confirmar.
@@ -175,9 +175,9 @@ mvn test
 | PUT | `/api/v1/torneos/{id}` | ADMIN, organizador |
 | GET/POST | `/api/v1/torneos/{id}/asignaciones` (equipo) · PUT `/api/v1/asignaciones/{id}/mesas` · DELETE | según el rol (ver matriz) |
 | POST/DELETE | `/api/v1/torneos/{id}/vinculacion` (QR + PIN) | ADMIN, árbitro principal |
-| GET | `/api/v1/torneos/{id}/dispositivos` · PUT `/api/v1/dispositivos/{id}/mesa` · DELETE | roles del torneo / árbitro principal |
+| GET | `/api/v1/dispositivos` · `/api/v1/torneos/{id}/dispositivos` · PUT `/api/v1/dispositivos/{id}/mesa` (mesa y torneo) · DELETE | roles del torneo / árbitro principal y adjunto |
 | GET | `/api/v1/partidas?torneoId=&estado=`, `/api/v1/partidas/{id}` | cualquiera autenticado |
-| POST | `/api/v1/partidas` (mesa, ronda, jugadores) · POST `/{id}/reabrir` · DELETE | ADMIN, árbitro principal |
+| POST | `/api/v1/partidas` (mesa, ronda, jugadores) · POST `/iniciar?torneoId=&ronda=` · POST `/{id}/reabrir` · DELETE | ADMIN, árbitro principal y adjunto |
 | POST | `/api/v1/partidas/{id}/jugadas` · `/{id}/jugadas/{n}/corregir` · DELETE `/ultima` · PATCH `/resultado` | ADMIN, árbitro principal, árbitro de esa mesa |
 | GET/POST/PUT/DELETE | `/api/v1/usuarios` · GET `/api/v1/usuarios/directorio` | ADMIN · cualquiera autenticado |
 | GET | `/api/v1/auditoria?texto=&tipo=&desde=&hasta=` · `/api/v1/auditoria/csv` | ADMIN |

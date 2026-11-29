@@ -92,11 +92,14 @@ public class AsignacionController {
         log.info("Asignación quitada id={}", id);
     }
 
-    /** El administrador nombra organizadores; el organizador, al árbitro principal; el árbitro principal, a los árbitros. */
+    /** El administrador nombra organizadores; el organizador, al árbitro principal y su adjunto; el principal, al adjunto y a los árbitros. */
     private void exigirPuedeAsignar(Jwt jwt, Long torneoId, RolTorneo rol) {
         boolean ok = switch (rol) {
             case ORGANIZADOR -> Acceso.esAdmin(jwt);
             case ARBITRO_PRINCIPAL -> acceso.puede(jwt, torneoId, Permiso.ASIGNAR_PRINCIPAL);
+            // lo nombra el organizador o el árbitro principal (no otro adjunto)
+            case ADJUNTO_PRINCIPAL -> acceso.puede(jwt, torneoId, Permiso.ASIGNAR_PRINCIPAL)
+                    || "ARBITRO_PRINCIPAL".equals(acceso.miRol(jwt, torneoId));
             case ARBITRO -> acceso.puede(jwt, torneoId, Permiso.ASIGNAR_ARBITROS);
         };
         if (!ok) throw new AccessDeniedException("no puede asignar " + rol);
