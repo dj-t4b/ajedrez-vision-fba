@@ -39,5 +39,14 @@ services:
     ports:
       - "8080:8080"
 
+  # Dirección pública temporal (https://….trycloudflare.com) para el jurado y los celulares; solo con
+  # «docker compose --profile internet up» (lo hace iniciar.ps1). Sin cuenta de Cloudflare.
+  tunel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["internet"]
+    command: tunnel --no-autoupdate --url http://wildfly:8080
+    depends_on:
+      - wildfly
+
 volumes:
   mysql-datos:
