@@ -112,6 +112,17 @@ public class DispositivoController {
         return partidas.finalizar(actual(service.autenticar(token)).getId(), req.resultado());
     }
 
+    @DeleteMapping("/api/v1/dispositivo")
+    @SecurityRequirements
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "El celular se desvincula solo", description = "No se permite con una partida iniciada en curso en su mesa")
+    public void desvincularse(@RequestHeader(value = "X-Dispositivo", required = false) String token) {
+        Dispositivo d = service.autenticar(token);
+        boolean jugando = partidas.enCurso(d.getTorneo().getId(), d.getMesa()).map(p -> p.getIniciadaEn() != null).orElse(false);
+        if (jugando) throw new ReglaNegocioException("La mesa " + d.getMesa() + " tiene una partida en curso; termínela antes de desvincular");
+        service.desvincular(d.getId());
+    }
+
     private Partida actual(Dispositivo d) {
         return partidas.enCurso(d.getTorneo().getId(), d.getMesa())
                 .orElseThrow(() -> new ReglaNegocioException("No hay una partida en curso en la mesa " + d.getMesa()));

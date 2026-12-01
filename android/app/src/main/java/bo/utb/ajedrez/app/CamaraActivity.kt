@@ -58,6 +58,7 @@ class CamaraActivity : ComponentActivity() {
     private var ocupado = false                 // diálogo abierto o jugada enviándose
     private var leyendo = false                 // se leen jugadas solo después de tocar «Iniciar»
     private lateinit var iniciar: Button
+    private lateinit var desvincular: Button
     private var arrastrando: Int? = null        // esquina que se está corrigiendo con el dedo
     private var desfase = P(0.0, 0.0)           // del dedo a la esquina: el dedo no la tapa
     private lateinit var cola: ColaJugadas      // jugadas leídas sin conexión, en orden
@@ -97,6 +98,8 @@ class CamaraActivity : ComponentActivity() {
         }
         findViewById<Button>(R.id.deshacer).setOnClickListener { deshacer() }
         findViewById<Button>(R.id.terminar).setOnClickListener { terminar() }
+        desvincular = findViewById(R.id.desvincular)
+        desvincular.setOnClickListener { confirmarDesvincular() }
 
         marcas.setOnTouchListener { _, e ->
             if (!calibrando && marcas.esquinas.size == 4 && arrastrar(e)) return@setOnTouchListener true
@@ -174,6 +177,8 @@ class CamaraActivity : ComponentActivity() {
     }
 
     private fun aplicarEstado(detalle: JSONObject?, mesa: Int) {
+        // No se deja el torneo en plena partida (la que ya inició el árbitro principal)
+        desvincular.isEnabled = detalle?.getJSONObject("partida")?.let { it.getString("estado") == "EN_CURSO" && !it.isNull("iniciadaEn") } != true
         if (detalle == null) {
             if (partidaId != null) reiniciarDeteccion("")
             partidaId = null
@@ -196,6 +201,26 @@ class CamaraActivity : ComponentActivity() {
         mostrar(detalle)
         // El árbitro principal inició la ronda desde la web: empieza a leer apenas el tablero está ubicado
         if (!p.isNull("iniciadaEn") && iniciar.isEnabled && !leyendo) iniciarLectura()
+    }
+
+    private fun confirmarDesvincular() {
+        AlertDialog.Builder(this)
+            .setMessage("¿Desvincular este celular del torneo? Para volver a usarlo hay que escanear el QR de nuevo.")
+            .setPositiveButton("Desvincular") { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        withContext(Dispatchers.IO) { api.desvincularse() }
+                    } catch (e: ErrorApi) {
+                        // Sin conexión se desvincula igual en el celular; en la web queda como desconectado
+                        if (!e.sinConexion) { estado.text = e.message; return@launch }
+                        api.token = null
+                    }
+                    cola.limpiar()
+                    volverAVincular()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun volverAVincular() {
