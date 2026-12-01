@@ -2,7 +2,9 @@ package bo.utb.ajedrez;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import bo.utb.ajedrez.dispositivo.DispositivoService;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +27,7 @@ class FlujoApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired DispositivoService dispositivos;
 
     @Test
     void flujoCompleto() throws Exception {
@@ -221,6 +224,17 @@ class FlujoApiTest {
                 .andExpect(status().isOk()));
         assert movido.get("torneoId").asLong() == tercero && "C-01".equals(movido.get("codigo").asText()) : movido;
         assert leer(llamar(get("/api/v1/dispositivos"), tAp, null)).isEmpty();
+
+        // El celular se desvincula solo (sin partida iniciada en su mesa) y los inactivos se desvinculan automáticamente
+        llamar(delete("/api/v1/dispositivo"), null, null, d2).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/dispositivo/estado").header("X-Dispositivo", d2)).andExpect(status().isUnauthorized());
+        String pin3 = leer(llamar(post("/api/v1/torneos/" + tercero + "/vinculacion"), admin, null)).get("pin").asText();
+        String cel3 = leer(llamar(post("/api/v1/dispositivo/vincular"), null, "{\"pin\":\"" + pin3 + "\"}")).get("token").asText();
+        assert dispositivos.desvincularInactivos() == 0; // recién vinculado
+        ReflectionTestUtils.setField(dispositivos, "horasInactividad", -1);
+        assert dispositivos.desvincularInactivos() == 1;
+        mvc.perform(get("/api/v1/dispositivo/estado").header("X-Dispositivo", cel3)).andExpect(status().isUnauthorized());
+        ReflectionTestUtils.setField(dispositivos, "horasInactividad", 24);
     }
 
     private long usuario(String admin, String nombre, String email) throws Exception {
