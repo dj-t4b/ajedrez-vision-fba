@@ -59,6 +59,7 @@ public class FiltroAuditoria extends OncePerRequestFilter {
             Map.entry("PUT /api/v1/dispositivos/{id}/mesa", "Cambió la mesa o el torneo de un celular"),
             Map.entry("DELETE /api/v1/dispositivos/{id}", "Desvinculó un celular"),
             Map.entry("POST /api/v1/dispositivo/vincular", "Celular vinculado"),
+            Map.entry("DELETE /api/v1/dispositivo", "El celular se desvinculó"),
             Map.entry("POST /api/v1/dispositivo/jugadas", "Jugada leída por la cámara"),
             Map.entry("DELETE /api/v1/dispositivo/jugadas/ultima", "Deshizo la última jugada (celular)"),
             Map.entry("POST /api/v1/dispositivo/resultado", "Terminó la partida (celular)"));

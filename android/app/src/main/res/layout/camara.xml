@@ -6,16 +6,33 @@
     android:background="@color/tinta">
 
     <!-- Identificador del celular y su mesa, visible para el árbitro -->
-    <TextView
-        android:id="@+id/identidad"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:paddingVertical="8dp"
-        android:text="—"
-        android:textColor="#FFFFFF"
-        android:textSize="30sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/identidad"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="8dp"
+            android:text="—"
+            android:textColor="#FFFFFF"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <!-- Deja el torneo; solo se habilita si la mesa no tiene una partida iniciada en curso -->
+        <Button
+            android:id="@+id/desvincular"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Desvincular"
+            android:textColor="#FCA5A5" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

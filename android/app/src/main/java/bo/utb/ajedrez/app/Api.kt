@@ -47,6 +47,12 @@ class Api(contexto: Context) {
     fun registrarJugada(uci: String, confianza: Double) =
         JSONObject(pedir("POST", "/api/v1/dispositivo/jugadas", JSONObject().put("uci", uci).put("confianza", confianza)))
 
+    /** El celular deja el torneo; el servidor lo rechaza si la mesa tiene una partida iniciada en curso. */
+    fun desvincularse() {
+        pedir("DELETE", "/api/v1/dispositivo")
+        token = null
+    }
+
     fun deshacer() = JSONObject(pedir("DELETE", "/api/v1/dispositivo/jugadas/ultima"))
 
     fun terminar(resultado: String) =
