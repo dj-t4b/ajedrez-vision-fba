@@ -1,5 +1,11 @@
 package bo.utb.ajedrez.dispositivo;
 
+import bo.utb.ajedrez.auditoria.Auditoria;
+import bo.utb.ajedrez.auditoria.AuditoriaRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import java.util.concurrent.TimeUnit;
+
 import bo.utb.ajedrez.comun.NoEncontradoException;
 import bo.utb.ajedrez.comun.ReglaNegocioException;
 import bo.utb.ajedrez.comun.Secretos;
@@ -27,10 +33,35 @@ public class DispositivoService {
 
     private final DispositivoRepository repo;
     private final TorneoRepository torneos;
+    private final AuditoriaRepository auditoria;
 
-    public DispositivoService(DispositivoRepository repo, TorneoRepository torneos) {
+    /** Horas sin contacto tras las que un celular se desvincula solo (p. ej. el torneo terminó y nadie lo quitó). */
+    @Value("${ajedrez.celulares.horas-inactividad:24}")
+    private int horasInactividad;
+
+    public DispositivoService(DispositivoRepository repo, TorneoRepository torneos, AuditoriaRepository auditoria) {
         this.repo = repo;
         this.torneos = torneos;
+        this.auditoria = auditoria;
+    }
+
+    /** Cada hora desvincula los celulares que no se conectan hace más de {@link #horasInactividad} horas. */
+    @Scheduled(fixedRate = 60, initialDelay = 5, timeUnit = TimeUnit.MINUTES)
+    public int desvincularInactivos() {
+        LocalDateTime limite = LocalDateTime.now().minusHours(horasInactividad);
+        int n = 0;
+        for (Dispositivo d : todos()) {
+            LocalDateTime ultimo = d.getUltimoContacto() != null ? d.getUltimoContacto() : d.getVinculadoEn();
+            if (ultimo.isAfter(limite)) continue;
+            d.setRevocado(true);
+            repo.save(d);
+            auditoria.save(new Auditoria("Sistema", Auditoria.Tipo.ANONIMO, "Desvinculó un celular inactivo", "AUTO",
+                    "/dispositivos/" + d.getId(), 200, "servidor",
+                    d.etiqueta() + " · " + d.getTorneo().getNombre() + " · sin contacto desde " + ultimo));
+            log.info("Celular desvinculado por inactividad {} (último contacto {})", d.etiqueta(), ultimo);
+            n++;
+        }
+        return n;
     }
 
     /**
