@@ -86,5 +86,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Terminar partida" />
+
+            <!-- Deja el torneo; solo se habilita si la mesa no tiene una partida iniciada en curso -->
+            <Button
+                android:id="@+id/desvincular"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Desvincular"
+                android:textColor="#FCA5A5" />
     </LinearLayout>
 </LinearLayout>
