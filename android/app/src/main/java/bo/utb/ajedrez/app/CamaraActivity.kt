@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.opencv.android.OpenCVLoader
 import org.opencv.core.Mat
+import org.opencv.core.MatOfInt
 import org.opencv.imgcodecs.Imgcodecs
 import java.io.File
 
@@ -306,6 +307,12 @@ class CamaraActivity : ComponentActivity() {
         val ply = (campos[5].toInt() - 1) * 2 + if (campos[1] == "b") 1 else 0
         val nombre = "p${id}_%03d.png".format(ply)
         Imgcodecs.imwrite(File(dir, nombre).path, tablero)
+        // Misma posición a color, con más resolución y margen (cuadro actual: el tablero sigue quieto)
+        vista.bitmap?.let { foto ->
+            val color = Vision.enderezarColor(foto, marcas.esquinas)
+            Imgcodecs.imwrite(File(dir, nombre.replace(".png", "_color.jpg")).path, color, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 92))
+            color.release()
+        }
         File(dir, "p$id.txt").appendText("$nombre\t$fen\t${Geometria.ladoCercano(marcas.esquinas)}\n")
     }.onFailure { Log.e("Ajedrez", "dataset", it) }
 

@@ -196,6 +196,28 @@ object Vision {
     }
 
     /**
+     * Tablero enderezado a color para el dataset, con [margen] casillas alrededor para que entren las cabezas de las
+     * piezas que se proyectan fuera del tablero (lejos de la cámara), a [px] píxeles por casilla y sin suavizar.
+     * a8 queda a [margen] casillas del borde de arriba y del de la izquierda.
+     */
+    fun enderezarColor(foto: Bitmap, esquinas: List<P>, px: Int = 100, margen: Int = 2): Mat {
+        require(esquinas.size == 4)
+        val rgba = Mat()
+        Utils.bitmapToMat(foto, rgba)
+        val bgr = Mat()
+        Imgproc.cvtColor(rgba, bgr, Imgproc.COLOR_RGBA2BGR) // imwrite espera BGR
+        val m = (margen * px).toDouble()
+        val l = 8.0 * px
+        val destino = MatOfPoint2f(Point(m, m), Point(m + l, m), Point(m + l, m + l), Point(m, m + l))
+        val h = Imgproc.getPerspectiveTransform(puntos(esquinas), destino)
+        val plano = Mat()
+        Imgproc.warpPerspective(bgr, plano, h, Size(l + 2 * m, l + 2 * m), Imgproc.INTER_CUBIC)
+        Log.i("Ajedrez", "dataset color: cuadro ${foto.width}x${foto.height} -> ${plano.cols()}x${plano.rows()}")
+        rgba.release(); bgr.release(); h.release(); destino.release()
+        return plano
+    }
+
+    /**
      * Diferencia media de gris (0..255) por casilla entre dos tableros enderezados; índice 0 = a8.
      * Solo se mide la franja de la casilla donde apoya la base de la pieza (hacia la cámara).
      */
